@@ -1200,7 +1200,9 @@ function loop(now) { requestAnimationFrame(loop); const raw = (now - prev) / 100
   if (raw < 3 && !document.hidden) { frames++; acc += raw; if (acc > 2.5) { const fps = frames / acc; if (fps < (small ? 28 : 50)) { if (ratio > .8) { ratio = max(.75, ratio * .8); measure(); } else if (fps < 24 && !lite) goLite(); } frames = acc = 0; } } }
 addEventListener('resize', measure); restStar(); measure(); update(.016);
 /*TEST*/
-await photos.ready; await renderer.compileAsync(scene, camera); composer.render();
+await photos.ready;
+/* prepare every material for the picture the composer draws into, side by side, so the first frame does not have to */
+renderer.debug.checkShaderErrors = false; renderer.setRenderTarget(composer.renderTarget1); const prepared = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await prepared; composer.render();
 canvas.classList.add('on'); $('enter').textContent = 'Look inside'; $('enter').disabled = false; prev = performance.now(); requestAnimationFrame(loop);
 }
 </script>
