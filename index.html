@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The snow globe</title>
-<meta name="claude:search" content="An interactive 3D Christmas gift page. A glowing snow globe sits on a table at night; you fly inside, find and light five things in a miniature wooden village, and a sealed letter opens at the end. Three.js scene with snow, a music box tune, a toy train, a skater and an aurora. Also: Christmas card, holiday greeting, winter diorama.">
+<meta name="claude:search" content="An interactive 3D Christmas gift page. A glowing snow globe sits on a table at night; you fly inside, find and light five things in a miniature wooden village, play with a bouquet that blooms from a gift box, open a letter from the mailbox, and a sealed letter opens at the end. Three.js scene with snow, a music box tune, a toy train, a skater and an aurora. Also: Christmas card, holiday greeting, winter diorama.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#070b1c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='13' r='12' fill='%23213a7c'/%3E%3Cpath d='M16 4l7 15H9z' fill='%23f7ead0'/%3E%3Cpath d='M6 22h20l2 8H4z' fill='%23a11f38'/%3E%3C/svg%3E">
@@ -74,14 +74,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tag[disabled]{opacity:.55;cursor:progress;transform:none}
 
 /* in the village */
-#hud{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(330px,64vw);text-align:center;transition:opacity .8s;pointer-events:none}
-#hud svg{display:block;width:100%;overflow:visible}
-#hud .wire{fill:none;stroke:#2c4a3f;stroke-width:2}
-#hud .cap{fill:#2c4a3f}
-#hud .bulb{fill:#26345f;stroke:#4d5f95;stroke-width:1;transition:fill .8s,filter .8s}
-#hud .on .bulb{fill:#ffc877;stroke:#ffe3b0;filter:drop-shadow(0 0 7px #ffae4a)}
-#count{margin:2px 0 0;font-size:17px;text-shadow:0 1px 10px #050920,0 0 3px #050920}
 #say{position:fixed;left:50%;bottom:max(26px,5vh);transform:translateX(-50%);width:min(560px,calc(100vw - 40px));margin:0;text-align:center;text-wrap:balance;font:400 clamp(20px,2.3vw,27px)/1.25 var(--display);text-shadow:0 1px 14px #050920,0 0 4px #050920;pointer-events:none;transition:opacity .6s}
+body:has(#stepback:not([hidden])) #say,body:has(#reread:not([hidden])) #say{bottom:calc(max(22px,4vh) + 64px)}
 .gone{opacity:0!important;pointer-events:none}
 #tools{position:fixed;top:14px;right:14px;display:flex;gap:8px}
 #tools button{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#0b1433b8}
@@ -126,10 +120,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #sealhint{position:absolute;left:0;right:0;top:calc(66.7% + 18px);text-align:center;margin:0;font-size:19px;text-shadow:0 1px 10px #050920}
 .tray:has(.open) #sealhint{display:none}
 .after{display:flex;flex-wrap:wrap;gap:14px 18px;justify-content:center}
-.after button,#reread{min-height:48px;padding:0 24px;border-radius:7px;background:var(--cranberry);color:#fff4df}
-.after button:hover,#reread:hover{background:#ba2a45}
+.after button,#reread,#stepback{min-height:48px;padding:0 24px;border-radius:7px;background:var(--cranberry);color:#fff4df}
+.after button:hover,#reread:hover,#stepback:hover{background:#ba2a45}
 .after button+button{background:#1b2c62}.after button+button:hover{background:#27407f}
-#reread{position:fixed;left:50%;bottom:max(22px,4vh);transform:translateX(-50%)}
+#reread,#stepback{position:fixed;left:50%;bottom:max(22px,4vh);transform:translateX(-50%)}
 .still .paper{animation:none}
 
 /* the letter from the mailbox */
@@ -168,7 +162,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   #intro h1{font-size:clamp(36px,10vw,60px);margin-bottom:22px}
   #to{left:12px;width:auto;right:12px;top:auto;bottom:9%;transform:none;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #seal{margin-top:-68px}
-  #hud{left:20px;transform:none;width:min(300px,calc(100vw - 110px))}
 }
 @media (max-height:480px){#intro{bottom:28px}#intro h1{margin-bottom:16px;font-size:34px}}
 @media (prefers-reduced-motion:reduce){
@@ -194,13 +187,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <button class="tag" id="enter" disabled>One moment</button>
 </main>
 
-<div id="hud" class="gone">
-  <svg viewBox="0 0 330 62" aria-hidden="true"><path class="wire" d="M-40-6Q165 62 370-6"/><g id="bulbs"></g></svg>
-  <p id="count">0 of 5 lights found</p>
-</div>
 <div id="spots" hidden></div>
 <p id="say" class="gone" role="status" aria-live="polite"></p>
 <button id="reread" hidden>Read the letter</button>
+<button id="stepback" hidden>Back to the village</button>
 
 <section id="letter" role="dialog" aria-modal="true" aria-label="A letter for you" hidden>
   <div class="tray">
@@ -497,7 +487,7 @@ const stallGlow = newPane();
   const g = new THREE.Group(); g.add(k.mesh(), p.mesh(stallGlow, false)); put(g, 10.2, -2, -1.15); keep(10.2, -2, 1.9); }
 
 /* lamps, fence, path, bench, signpost */
-const LAMPS = [[-4.3, 4.6], [3.4, 9.9], [5.6, -2.6], [-10.6, -3.6], [-1.9, -7.4]];
+const LAMPS = [[-4.3, 4.6], [3.9, 10.9], [5.6, -2.6], [-10.6, -3.6], [-1.9, -7.4]];
 const lampMats = [], lampHalos = [];
 LAMPS.forEach(([x, z]) => { const k = new Kit(), p = new Kit(), mat = newPane();
   k.add(cyl(.17, .24, .3, 10), C.coal, [0, .1, 0]).add(cyl(.06, .08, 2.4, 8), C.coal, [0, 1.3, 0]).add(ring(.1, .035, 12), C.coal, [0, 2.1, 0], [PI / 2, 0, 0]);
@@ -625,7 +615,7 @@ const train = { a: 1.2, v: 0, cars: [], mat: newPaint(), pane: newPane(), wheels
   train.cars.forEach(c => village.add(c)); }
 const trainHalo = glowSprite('#ffb866', 3); trainHalo.position.set(1.35, 1.4, 0); train.cars[0].add(trainHalo);
 
-/* ---------- gift box and lanterns ---------- */
+/* ---------- gift box ---------- */
 const gift = { g: new THREE.Group(), lid: new THREE.Group(), mat: newPaint(), t: -1 };
 { const k = new Kit(), l = new Kit(), s = 1.8;
   k.add(box(s, .12, s, .05), C.pineD, [0, .02, 0]); for (const [x, z, w, d] of [[0, s / 2 - .06, s, .12], [0, -s / 2 + .06, s, .12], [s / 2 - .06, 0, .12, s], [-s / 2 + .06, 0, .12, s]]) k.add(box(w, 1.5, d, .05), C.cran, [x, .7, z]);
@@ -634,12 +624,6 @@ const gift = { g: new THREE.Group(), lid: new THREE.Group(), mat: newPaint(), t:
   for (const q of [-1, 1]) l.add(ring(.32, .1, 18), C.cream, [q * .36, .58, 0], [0, 0, q * -.35], [1.15, .8, 1.5]).add(box(.18, .06, .75, .03), C.cream, [q * .22, .36, .3], [.25, q * .45, 0]);
   l.add(ball(.16, 12), C.cream, [0, .48, 0]).add(box(.7, .1, .6, .05), C.snow, [-.5, .36, -.52]).add(box(.45, .08, .5, .04), C.snow, [.6, .36, -.5]);
   gift.lid.add(l.mesh(gift.mat)); gift.lid.position.y = 1.42; gift.g.add(k.mesh(gift.mat), gift.lid); gift.halo = glowSprite('#ffb04f', 4); gift.halo.position.y = 1.4; gift.g.add(gift.halo); put(gift.g, 1, 9, -.3, .95); keep(1, 9, 1.8); }
-const LANTERNS = calm ? 9 : 16;
-const lanterns = (() => { const prof = [[.02, -.36], [.24, -.36], [.36, -.05], [.38, .15], [.28, .36], [.02, .4]].map(p => new THREE.Vector2(...p)), g = new THREE.LatheGeometry(prof, 10), p = g.attributes.position, c = [];
-  for (let i = 0; i < p.count; i++) { const k = 1 - smooth(-.36, .4, p.getY(i)); c.push(1.1 + k * 1.5, .42 + k * .85, .13 + k * .34); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-  const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ vertexColors: true }), LANTERNS); m.frustumCulled = false; m.visible = false; village.add(m);
-  m.list = Array.from({ length: LANTERNS }, (_, i) => ({ a: i / LANTERNS * TAU * 2.4, r: rnd(6.2, 11.5), y: rnd(6.5, 16), d: i * .22, s: rnd(.8, 1.25), w: rnd(.02, .05), p: rnd(TAU) })); return m; })();
-
 /* ---------- sky, moon, sleigh ---------- */
 const MOON = V(46, 57, -170);
 const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
@@ -734,7 +718,7 @@ Object.assign(moonLight.shadow.camera, { left: -19, right: 19, top: 19, bottom: 
 const hemi = new THREE.HemisphereLight('#5474c4', '#1c2550', .9), front = new THREE.DirectionalLight('#7f97de', .55); front.position.set(-12, 14, 26);
 scene.add(moonLight, moonLight.target, hemi, front);
 const lamp = (color, x, y, z, dist) => { const l = new THREE.PointLight(color, 0, dist, 1.7); l.position.set(x, y, z); scene.add(l); return l; };
-const P = { cottage: lamp('#ff9a42', -5.6, 2.2, 5.1, 13), tree: lamp('#ffa24a', 0, 5, 7.2, 26), pond: lamp('#ffb05a', POND.x, 2.6, POND.z, 11), gift: lamp('#ffae55', 1, 2.7, 9, 11), snowman: lamp('#ffa045', -2.5, 2, 9.4, 8), globe: lamp('#ffb067', 0, 17, 9, 160) };
+const P = { cottage: lamp('#ff9a42', -5.6, 2.2, 5.1, 13), tree: lamp('#ffa24a', 0, 5, 7.2, 26), pond: lamp('#ffb05a', POND.x, 2.6, POND.z, 11), gift: lamp('#ffdcb4', 2.2, 5.6, 13.2, 12), snowman: lamp('#ffa045', -2.5, 2, 9.4, 8), globe: lamp('#ffb067', 0, 17, 9, 160) };
 
 /* ---------- particles ---------- */
 class Dust {
@@ -806,6 +790,64 @@ const Sound = {
 document.addEventListener('visibilitychange', () => { if (Sound.ctx) document.hidden ? Sound.ctx.suspend() : Sound.ctx.resume(); });
 $('mute').onclick = () => { const m = !Sound.muted; Sound.mute(m); $('mute').setAttribute('aria-pressed', m); };
 
+/* ---------- the bouquet inside the gift ----------
+   Every petal is a small curved sheet, built twice: closed and open. The bloom is a morph between the two. */
+const bouquet = { g: new THREE.Group(), turn: new THREE.Group(), heads: [], spin: 0, vel: 0, touched: 0, bees: [] };
+gift.g.add(bouquet.g); bouquet.g.add(bouquet.turn); bouquet.g.position.y = .16; bouquet.g.scale.setScalar(.001);
+const petalMat = () => { const glow = { value: .2 }, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => { sh.uniforms.uGlow = glow; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * uGlow;'); };
+  m.glow = glow; return m; };
+function flowerGeo(layers, bits = []) {
+  const NU = 6, NV = 8, shut = [], open = [], col = [], idx = [], c0 = new THREE.Color(), c1 = new THREE.Color(), c = new THREE.Color();
+  const point = (L, isOpen, u, v, az, j) => { const a = isOpen ? L.o : L.c ?? .04, k = isOpen ? L.k ?? 0 : L.ck ?? -.12, f = a + k * v, len = L.len * (isOpen ? 1 : .86);
+    const rr = abs(k) < .01 ? sin(a) * v : (cos(a) - cos(f)) / k, yy = abs(k) < .01 ? cos(a) * v : (sin(f) - sin(a)) / k;
+    const w = L.w * sin(PI * (.1 + .9 * v)) ** (L.e ?? .46) * (isOpen ? 1 : .72), cup = (L.cup ?? .4) * u * u * w * (isOpen ? 1 : 1.5) + (isOpen ? (L.f ?? 0) * sin(u * 5 + v * 8 + j * 2) * v * v : 0);
+    const R = rr * len + (L.r ?? .04) - cup * cos(f), Y = yy * len + (L.y ?? 0) + cup * sin(f), X = u * w; return [R * cos(az) - X * sin(az), Y, R * sin(az) + X * cos(az)]; };
+  layers.forEach((L, li) => { for (let j = 0; j < L.n; j++) { const az = (j + li * .5 + rnd(-.1, .1)) / L.n * TAU, base = shut.length / 3, sh = rnd(.92, 1.06); c0.set(L.a); c1.set(L.b);
+    for (let i = 0; i <= NV; i++) for (let q = 0; q <= NU; q++) { const v = 1 - (1 - i / NV) ** 1.7, u = q / NU * 2 - 1; shut.push(...point(L, false, u, v, az, j)); open.push(...point(L, true, u, v, az, j)); c.lerpColors(c0, c1, smooth(.05, .85, v)).multiplyScalar(sh * (1 - .1 * (1 - abs(u)) * (1 - v))); col.push(c.r, c.g, c.b); }
+    for (let i = 0; i < NV; i++) for (let q = 0; q < NU; q++) { const p = base + i * (NU + 1) + q, o = p + NU + 1; idx.push(p, o, p + 1, p + 1, o, o + 1); } } });
+  bits.forEach(([g, color, p, s]) => { const m = mtx(p, [0, 0, 0], s), v = V(0, 0, 0), base = shut.length / 3, P = g.attributes.position; c0.set(color).multiplyScalar(rnd(.88, 1.1)); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); open.push(v.x, v.y, v.z); shut.push(v.x * .5, v.y * .6, v.z * .5); col.push(c0.r, c0.g, c0.b); } for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i)); });
+  const norm = arr => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }, A = norm(shut), B = norm(open);
+  A.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); A.morphAttributes.position = [B.attributes.position]; A.morphAttributes.normal = [B.attributes.normal]; return A;
+}
+const seeds = (n, R, y, size, colors, dome = .5) => Array.from({ length: n }, (_, i) => { const a = i * 2.4, q = Math.sqrt((i + .5) / n) * R; return [ball(1, 5), pick(colors), [cos(a) * q, y + dome * (R - q), sin(a) * q], size]; });
+const FLOWERS = (() => {
+  const rose = (a, b) => ({ c: b, s: 1.02, g: flowerGeo([{ n: 3, len: .5, w: .15, o: .06, k: -.25, a, b, cup: .75, r: .05 }, { n: 4, len: .52, w: .21, o: .2, k: .05, a, b, cup: .62, r: .1 }, { n: 5, len: .56, w: .28, o: .42, k: .35, a, b, cup: .5, r: .13 }, { n: 5, len: .62, w: .35, o: .7, k: .75, a, b, cup: .4, r: .15 }, { n: 6, len: .68, w: .38, o: .98, k: .85, a, b, cup: .3, r: .15, y: -.03 }]) });
+  const peony = (a, b) => ({ c: b, s: 1.12, g: flowerGeo([{ n: 5, len: .3, w: .12, o: .02, k: -.5, a, b, cup: .5, r: .015 }, { n: 6, len: .34, w: .14, o: .12, k: .3, a, b, cup: .6, f: .035 }, { n: 8, len: .44, w: .18, o: .38, k: .4, a, b, cup: .5, f: .04 }, { n: 9, len: .52, w: .22, o: .68, k: .4, a, b, cup: .5, f: .04 }, { n: 9, len: .6, w: .27, o: .98, k: .3, a, b, cup: .5, f: .035 }, { n: 8, len: .68, w: .33, o: 1.28, k: .15, a, b, cup: .55, f: .05, y: -.03 }]) });
+  const gerbera = (a, b, m) => ({ c: b, s: 1.05, g: flowerGeo([{ n: 17, len: .74, w: .1, o: 1.38, k: .18, a, b, cup: .3, r: .12, e: .4 }, { n: 15, len: .58, w: .09, o: 1.12, k: .25, a, b, cup: .3, r: .1, y: .03, e: .4 }], [[ball(1, 12), m, [0, .06, 0], [.2, .1, .2]], ...seeds(26, .19, .11, .03, ['#ffd36b', '#f2a93b', m], .3)]) });
+  const tulip = (a, b) => ({ c: b, s: 1.08, g: flowerGeo([{ n: 3, len: .82, w: .33, o: .42, k: -.62, a, b, cup: .75, r: .05, e: .62 }, { n: 3, len: .86, w: .35, o: .56, k: -.62, a, b, cup: .7, r: .07, e: .62, y: -.02 }], seeds(5, .08, .32, .035, ['#ffd36b'])) });
+  const lily = (a, b) => ({ c: b, s: 1.1, g: flowerGeo([{ n: 3, len: .92, w: .22, o: .5, k: 1.25, a, b, cup: .35, e: .8 }, { n: 3, len: .88, w: .18, o: .56, k: 1.25, a, b, cup: .35, e: .8, y: -.02 }], Array.from({ length: 6 }, (_, i) => [ball(1, 5), i ? '#b4541f' : '#e8f0b0', [cos(i * 1.05) * .15 * min(i, 1), .52, sin(i * 1.05) * .15 * min(i, 1)], [.03, .055, .03]]).concat(Array.from({ length: 6 }, (_, i) => [cyl(.01, .012, .5, 4), '#dcebb0', [cos(i * 1.05) * .08 * min(i, 1), .27, sin(i * 1.05) * .08 * min(i, 1)], 1]))) });
+  const sun = () => ({ c: '#ffc02e', s: 1.16, g: flowerGeo([{ n: 19, len: .6, w: .1, o: 1.3, k: .1, a: '#e88a12', b: '#ffcb3d', cup: .4, r: .22, e: .75 }, { n: 17, len: .52, w: .095, o: 1.08, k: .2, a: '#e07c0c', b: '#ffc02e', cup: .4, r: .2, y: .03, e: .75 }], [[ball(1, 14), '#4a2611', [0, .05, 0], [.28, .1, .28]], ...seeds(44, .26, .1, .028, ['#6b3a1a', '#3a1c0c', '#a5661f'], .2)]) });
+  return [rose('#6e0a1f', '#d81e3e'), peony('#b81f5c', '#ff86b0'), sun(), lily('#eeb9d2', '#f6ecdf'), tulip('#7a2fa8', '#b56ae6'), gerbera('#e2571a', '#ff8a3c', '#5a2413'), rose('#d9760f', '#ffc53a'), peony('#3f49c9', '#8f9dff'), tulip('#e0321f', '#ff7a4d'), gerbera('#c21567', '#ff5fa2', '#43102a'), rose('#d9573c', '#ffa883'), lily('#d41f66', '#ff8db4'), gerbera('#e6d3a6', '#f6efdc', '#e2a01e'), peony('#b02a86', '#f07cc8'), rose('#7d0f45', '#ee3f80')];
+})();
+{ const stems = new Kit(), rings = [[1, 0, 2.42, 0], [6, .56, 2.32, .3], [10, 1.02, 2.26, 0], [13, 1.42, 2.22, .24]]; let n = 0;
+  for (const [count, th, R, off] of rings) for (let i = 0; i < count; i++) { const a = (i + off + rnd(-.1, .1)) / count * TAU, t = th + rnd(-.05, .05), dir = V(sin(t) * cos(a), cos(t), sin(t) * sin(a)), F = FLOWERS[(n * 4 + (th > 1.2 ? 7 : 0)) % FLOWERS.length], at = dir.clone().multiplyScalar(R * rnd(.94, 1.05)).add(V(0, 1.72, 0));
+      const g = new THREE.Group(), mat = petalMat(), m = new THREE.Mesh(F.g, mat); m.morphTargetInfluences = [0]; m.castShadow = true; m.receiveShadow = true; g.add(m); g.position.copy(at); const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.clone().add(V(0, .22, 0)).normalize()); g.quaternion.copy(q);
+      const hit = new THREE.Mesh(ball(.62, 8)); hit.visible = false; hit.position.y = .3; g.add(hit); bouquet.turn.add(g);
+      const h = { g, m, mat, dir, at, q, s: F.s * rnd(.92, 1.06), col: new THREE.Color(F.c), k: n, lum: 1.15 - .8 * new THREE.Color(F.c).getHSL({}).l, near: 0, hit: -9, amp: 0, ndc: V(0, 0, 0), wait: .25 + t * .75 + rnd(.35) }; hit.userData.flower = h; h.proxy = hit; bouquet.heads.push(h); n++;
+      stems.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(at.x * .1, .1, at.z * .1), V(at.x * .22, at.y * .62, at.z * .22), at), 8, .035, 5), '#3f7a3c'); }
+  /* a leafy heart so nothing shows through, a collar of long leaves, and baby's breath */
+  stems.add(wobble(ball(1.42, 16), .06), '#17402a', [0, 1.72, 0], [0, 0, 0], [1, .95, 1]); bouquet.turn.add(stems.mesh());
+  const leafG = (() => { const g = new THREE.PlaneGeometry(1, 1, 4, 7), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) * 2, v = P.getY(i) + .5, w = .23 * sin(PI * (.06 + .94 * v)) ** .85; P.setXYZ(i, u * w, v - .1 * v * v, .34 * v * v + abs(u) * w * .35); } g.computeVertexNormals(); return g; })();
+  const L = [], LC = [], UP = V(0, 1, 0), turnTo = (dir, twist) => new THREE.Quaternion().setFromUnitVectors(UP, dir).multiply(new THREE.Quaternion().setFromAxisAngle(UP, twist));
+  for (let i = 0; i < 150; i++) { const y = lerp(.98, -.12, i / 149), a = i * 2.4, q = Math.sqrt(1 - y * y), d = V(cos(a) * q, y, sin(a) * q), s = rnd(.8, 1.25); L.push(new THREE.Matrix4().compose(d.clone().multiplyScalar(1.3).add(V(0, 1.72, 0)), turnTo(d.clone().add(V(rnd(-.4, .4), rnd(-.1, .5), rnd(-.4, .4))).normalize(), rnd(TAU)), V(s, s, s))); LC.push(pick(['#2f6b3a', '#3f8247', '#5c9a5e', '#27583a', '#7fae7a'])); }
+  for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + rnd(-.08, .08), d = V(cos(a), rnd(-.12, .12), sin(a)).normalize(), s = rnd(1.35, 1.7); L.push(new THREE.Matrix4().compose(V(cos(a) * 1.2, 1.5, sin(a) * 1.2), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-sin(a), 0, cos(a)), d, V(-sin(a), 0, cos(a)).cross(d))), V(s, s, s))); LC.push(pick(['#4c8c50', '#2f6b3a', '#6da36c'])); }
+  const leaves = inst(leafG, new THREE.MeshStandardMaterial({ roughness: .6, side: THREE.DoubleSide, emissive: '#1d4a2a', emissiveIntensity: .25 }), L, LC, false); bouquet.turn.add(leaves);
+  const puff = [], twig = new Kit(); const gaps = []; for (let i = 0; i < 900; i++) { const y = lerp(.99, .05, (i + .5) / 900), a = i * 2.4, q = Math.sqrt(1 - y * y), d = V(cos(a) * q, y, sin(a) * q); gaps.push([d, min(...bouquet.heads.map(h => d.angleTo(h.dir)))]); } gaps.sort((a, b) => b[1] - a[1]); const chosen = []; for (const [d] of gaps) if (chosen.length < 24 && chosen.every(c => c.angleTo(d) > .3)) chosen.push(d);
+  for (const d of chosen) { const tip = d.clone().multiplyScalar(rnd(2.6, 2.85)).add(V(0, 1.72, 0)); twig.add(new THREE.TubeGeometry(new THREE.LineCurve3(d.clone().multiplyScalar(1.3).add(V(0, 1.72, 0)), tip), 1, .012, 4), '#7fae7a'); for (let j = 0; j < 10; j++) puff.push(mtx([tip.x + rnd(-.17, .17), tip.y + rnd(-.16, .16), tip.z + rnd(-.17, .17)], [0, 0, 0], rnd(.024, .046))); }
+  bouquet.turn.add(twig.mesh(paint, false), inst(ball(1, 7), new THREE.MeshStandardMaterial({ color: '#fffaf0', roughness: .7, emissive: '#fff1d8', emissiveIntensity: .35 }), puff, null, false));
+  bouquet.g.traverse(o => { o.frustumCulled = false; }); }
+/* loose petals: a small pool that is reused */
+const petals = (() => { const n = small ? 90 : 170, g = new THREE.PlaneGeometry(.15, .2, 4, 6), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i), v = P.getY(i); P.setX(i, u * sin(PI * clamp(.14 + (v + .1) / .2 * .84)) ** .6 * 1.1); P.setZ(i, u * u * 5 + v * v * 2.2); } g.computeVertexNormals();
+  const soft = petalMat(); soft.vertexColors = false; soft.glow.value = .5; const m = new THREE.InstancedMesh(g, soft, n); m.frustumCulled = false; m.setColorAt(0, new THREE.Color('#fff')); scene.add(m);
+  const d = Array.from({ length: n }, () => ({ l: 0 })); let k = 0; const e = new THREE.Euler();
+  return { emit(p, v, col) { const i = k = (k + 1) % n; Object.assign(d[i], { l: 4.5 + Math.random() * 2, p: p.clone(), v, a: Math.random() * 6, b: Math.random() * 6, w: 1.5 + Math.random() * 3, s: .8 + Math.random() * .6 }); m.setColorAt(i, col); m.instanceColor.needsUpdate = true; },
+    clear() { d.forEach(x => x.l = 0); }, tick(dt) { d.forEach((x, i) => { if (x.l > 0) { x.l -= dt; const q = Math.exp(-1.5 * dt); x.v.x = x.v.x * q + sin(T * 1.7 + x.a) * .5 * dt; x.v.z = x.v.z * q + cos(T * 1.3 + x.b) * .5 * dt; x.v.y = x.v.y * q - 1.05 * dt; x.p.addScaledVector(x.v, dt); const floor = height(x.p.x, x.p.z) + .04; if (x.p.y < floor) { x.p.y = floor; x.v.set(0, 0, 0); } else { x.a += dt * x.w; x.b += dt * x.w * .7; } }
+        const sc = x.l > 0 ? x.s * smooth(0, .8, x.l) : 0; tm.compose(x.p || tmp.set(0, -50, 0), tq.setFromEuler(e.set(x.a || 0, x.b || 0, 0)), V(sc, sc, sc)); m.setMatrixAt(i, tm); }); m.instanceMatrix.needsUpdate = true; } }; })();
+/* butterflies: one appears for every third flower touched */
+{ const s = new THREE.Shape(); s.moveTo(0, -.05); s.bezierCurveTo(.1, .3, .42, .42, .46, .22); s.bezierCurveTo(.48, .06, .3, 0, .2, -.02); s.bezierCurveTo(.36, -.08, .34, -.32, .2, -.3); s.bezierCurveTo(.08, -.28, .03, -.16, 0, -.05); const g = new THREE.ShapeGeometry(s, 8); g.rotateX(-PI / 2);
+  ['#ffc857', '#7fc4ff', '#ff8fb8', '#c9a2ff', '#fff2cf', '#ff9b5c', '#8ff0d0'].forEach((c, i) => { const b = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.35), side: THREE.DoubleSide }), w = [new THREE.Mesh(g, m), new THREE.Mesh(g, m)]; w[1].scale.x = -1; const body = new THREE.Mesh(new THREE.CapsuleGeometry(.025, .26, 3, 6), new THREE.MeshBasicMaterial({ color: '#3a2415' })); body.rotation.x = PI / 2; b.add(...w, body, glowSprite(c, 1.1, .28)); b.visible = false; scene.add(b); bouquet.bees.push({ b, w, t: -1, p: i * 1.7, r: rnd(2.9, 3.7), y: rnd(2.2, 4.6), v: rnd(.45, .75) * (i % 2 ? 1 : -1), from: V(0, 0, 0) }); }); }
+
 /* ---------- state ---------- */
 const found = [];                                    // ids in the order they were lit
 let phase = 'intro', T = 0, preview = 1, finaleOn = 0, blizzard = 0, idle = 0, hover = null, letterSeen = false;
@@ -816,7 +858,7 @@ const items = [
   { id: 'snowman', name: 'the snowman', said: 'He has been practising that dance all year.', mats: [snowman.mat], halo: 6, obj: snowman.g, up: 4, hit: [proxy(snowman.g, 1.5, .2, 1, 0), proxy(snowman.g, 1.05, 0, 3, 0)] },
   { id: 'pond', name: 'the frozen pond', said: 'The ice remembers every loop.', mats: [skater.mat, iceMat], halo: 7, obj: pond, up: 2.5, hit: [proxy(pond, 1.1, 0, .7, 0), proxy(pond, 1.5, 1.8, -.7, 0), proxy(pond, 1.5, -1.8, -.7, 0), proxy(pond, 1.5, 0, -.8, 1.6), proxy(pond, 1.5, 0, -.8, -1.6)] },
   { id: 'train', name: 'the train', said: 'All aboard the evening train.', mats: [train.mat], halo: 6, obj: train.cars[0], up: 3, hit: train.cars.map(c => proxy(c, 1.3, 0, 1.1, 0)) },
-  { id: 'gift', name: 'the gift', said: 'It was full of light the whole time.', mats: [gift.mat], halo: 5, obj: gift.g, up: 3.3, hit: [proxy(gift.g, 1.5, 0, 1, 0)] }
+  { id: 'gift', name: 'the gift', said: 'A whole garden, kept warm for you.', mats: [gift.mat], halo: 5, obj: gift.g, up: 3.3, hit: [proxy(gift.g, 1.5, 0, 1, 0), proxy(bouquet.g, 2.3, 0, 2.6, 0)] }
 ];
 items.forEach((it, i) => { it.h = 0; it.k = i; it.glow = glowSprite('#ff9a3d', it.halo); it.mote = new THREE.Mesh(ball(.11, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.9, .7) })); it.mote.add(glowSprite('#ffb04f', 1.5, .8)); village.add(it.glow, it.mote);
   it.hit.forEach(m => m.userData.it = it);
@@ -835,7 +877,6 @@ const postHits = [proxy(post.env, .95, 0, 0, 0), proxy(post.g, .8, 0, 1.4, 0)]; 
 { const b = document.createElement('button'), t = document.createElement('span'); b.className = 'spot'; b.setAttribute('aria-label', 'Open the letter from the mailbox'); t.textContent = 'A letter'; b.append(t); b.onclick = () => openMail(); b.onfocus = () => { if (b.matches(':focus-visible')) faceItem({ obj: post.g }); }; $('spots').append(b); post.btn = b; }
 const blockers = [new THREE.Mesh(cone(3.6, 11.5, 10))]; blockers[0].position.set(TREE.x, 7.6, TREE.z); blockers[0].visible = false; village.add(blockers[0]);
 const targets = [...items.flatMap(i => i.hit), starHit, ...postHits, ...blockers];
-$('bulbs').innerHTML = [0, 1, 2, 3, 4].map(i => { const t = .2 + i * .15, x = (1 - t) ** 2 * -40 + 2 * t * (1 - t) * 165 + t * t * 370, y = (1 - t) ** 2 * -6 + 2 * t * (1 - t) * 62 + t * t * -6; return `<g><rect class="cap" x="${x - 4}" y="${y - 1}" width="8" height="7" rx="1.500"/><path class="bulb" d="M${x - 5} ${y + 6}h10c3 6 1 13-5 17-6-4-8-11-5-17z"/></g>`; }).join('');
 
 /* ---------- time helpers ---------- */
 let tweens = [];
@@ -843,7 +884,6 @@ const tween = (dur, fn, ease = inOut) => new Promise(res => tweens.push({ t: 0, 
 const wait = s => tween(s, () => {});
 let sayTimer = 0;
 const say = (text, secs = 4) => { $('say').textContent = text; $('say').classList.remove('gone'); sayTimer = secs; };
-const refresh = () => { $('count').textContent = `${found.length} of 5 lights found`; [...$('bulbs').children].forEach((g, i) => g.classList.toggle('on', i < found.length)); };
 
 /* ---------- camera ---------- */
 const cam = { p: V(0, 0, 0), l: V(0, 0, 0), fov: 35, off: 1, sway: 0 };
@@ -882,7 +922,7 @@ async function enter() {
   frost.opacity = 0; preview = 0; explore();
   say(touch ? 'The village has gone dark. Drag to look around, and tap what glows.' : 'The village has gone dark. Drag to look around, and click what glows.', 9);
 }
-function explore() { phase = 'explore'; camera.position.copy(cam.p); controls.target.copy(LOOK); controls.enabled = true; controls.update(); idle = 0; $('hud').classList.toggle('gone', found.length === 5); $('spots').hidden = false; canvas.classList.add('grab'); $('reread').hidden = !letterSeen; }
+function explore() { phase = 'explore'; camera.position.copy(cam.p); controls.target.copy(LOOK); controls.enabled = true; controls.update(); idle = 0; $('spots').hidden = false; canvas.classList.add('grab'); $('reread').hidden = !letterSeen; }
 
 function act(it) { const p = V(0, 0, 0); it.obj.getWorldPosition(p); p.y += it.up * .45;
   if (it.id === 'snowman') snowman.t = 0;
@@ -890,15 +930,16 @@ function act(it) { const p = V(0, 0, 0); it.obj.getWorldPosition(p); p.y += it.u
   if (it.id === 'train' && Sound.ctx) { const t = Sound.ctx.currentTime; for (const d of [0, .34]) [69, 73, 76].forEach(m => Sound.bell(m, t + .3 + d, .05, .5)); }
   burst(p, 34, WARM, 3, 2.4); }
 function light(it) { if (phase !== 'explore') return; idle = 0; act(it);
+  if (it.id === 'gift') openBouquet();
   if (found.includes(it.id)) { Sound.chime(found.indexOf(it.id)); return; }
-  found.push(it.id); it.btn.setAttribute('aria-label', `${it.name}, lit`); Sound.layers = found.length; Sound.chime(found.length - 1); refresh();
+  found.push(it.id); it.btn.setAttribute('aria-label', `${it.name}, lit`); Sound.layers = found.length; Sound.chime(found.length - 1);
   const b = V(0, 1.6 + found.length * 2.1, 0).add(TREE); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = 4.4 - found.length * .7; sparks.emit(V(b.x + sin(a) * r, b.y, b.z + cos(a) * r), V(sin(a) * .5, .7, cos(a) * .5), 1.5, .28, GOLD); }
-  say(it.said, 4.2); if (found.length === 5) finale(); }
+  say(it.said, 4.2); if (found.length === 5 && it.id !== 'gift') finale(); }
 
-async function finale() {
+async function finale(fromBouquet) {
   phase = 'finale'; turning = null; setHover(null); canvas.className = 'on'; $('spots').hidden = true;
-  await wait(3.4); $('hud').classList.add('gone');
-  cam.l.copy(controls.target); await glide(view.tall ? -.07 : 0, view.fin, 6, V(0, 8.4, 0), 3.6);
+  if (!fromBouquet) { await wait(3.4); cam.l.copy(controls.target); }
+  await glide(view.tall ? -.07 : 0, view.fin, 6, V(0, 8.4, 0), 3.6);
   say('One last light.', 4); Sound.rise();
   const p0 = STAR_REST.clone();
   await tween(calm ? 3.2 : 5, k => { const a = -.25 + k * TAU * 2.5, r = lerp(hypot(p0.x - TREE.x, p0.z - TREE.z), .02, k ** 1.6), up = k * k * (3 - 2 * k); starFly = k;
@@ -920,10 +961,22 @@ function showLetter(first) { phase = 'letter'; const l = $('letter'), s = STAR_T
 $('seal').onclick = () => { if ($('paper').classList.contains('open')) return; $('paper').classList.add('open'); letterSeen = true; Sound.hiss(.25, 1900, .22); if (Sound.ctx) Sound.bell(55, Sound.ctx.currentTime, .12, .4); setTimeout(() => Sound.hiss(.9, 2600, .07), 250); $('ink').focus({ preventScroll: true });
   Letter.write(() => { $('after').classList.remove('gone'); $('after').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); }); };
 $('paper').addEventListener('click', e => { if (!e.target.closest('#seal')) Letter.finish(); });
+/* up close with the bouquet */
+async function openBouquet() { const first = !bouquet.seen; bouquet.seen = true; phase = 'bouquet'; turning = null; setHover(null); post.hot = false; controls.enabled = false; cam.p.copy(camera.position); cam.l.copy(controls.target); $('spots').hidden = true; $('reread').hidden = true; canvas.className = 'on grab';
+  if (first) { for (let i = 0; i < 14; i++) if (Sound.ctx) Sound.bell([60, 62, 64, 67, 69][i % 5] + 12 * Math.floor(i / 5) + 12, Sound.ctx.currentTime + 1.1 + i * .16, .06, 1.8); await wait(.7); if (phase !== 'bouquet') return; }
+  const d = view.tall ? 10.6 : 8.6, az = .2, x = 1 + sin(az) * d, z = 9 + cos(az) * d; await glide(atan2(x, z), hypot(x, z), view.tall ? 5.4 : 4.7, V(1, view.tall ? 2.5 : 2.55, 9), first ? 2.6 : 1.8);
+  if (phase !== 'bouquet') return; say(touch ? 'Tap the flowers. Drag to turn the bouquet.' : 'Touch the flowers. Drag to turn the bouquet.', 6); $('stepback').hidden = false; }
+$('stepback').onclick = async () => { if (phase !== 'bouquet') return; $('stepback').hidden = true; $('say').classList.add('gone'); sayTimer = 0; if (found.length === 5 && !starFly) { finale(true); return; } phase = 'leaving'; await glide(.24, view.dist, 9, LOOK, 2); explore(); };
+const NOTES = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88];
+function touchFlower(h) { h.hit = T; h.amp = 1; bouquet.last = h; bouquet.touched++; if (Sound.ctx) { const t = Sound.ctx.currentTime, n = NOTES[h.k * 5 % NOTES.length] + 12; Sound.bell(n, t, .17, 2.4); Sound.bell(n + (h.k % 2 ? 7 : 4), t + .07, .06, 2); }
+  bouquet.heads.forEach(o => { if (o !== h) { const d = o.at.distanceTo(h.at); if (d < 2.6) { o.hit = T + d * .11; o.amp = .55 * (1 - d / 2.9); } } });
+  const p = h.g.localToWorld(V(0, .35, 0)), o = bouquet.g.getWorldPosition(V(0, 0, 0)); o.y += 1.6; const out = p.clone().sub(o).normalize(); for (let i = 0; i < (calm ? 4 : 11); i++) petals.emit(p, V(out.x * 1.6 + rndm(1.3), 1.5 + out.y + Math.random() * 1.4, out.z * 1.6 + rndm(1.3)), h.col); burst(p, 5, GOLD, 1.6, 1);
+  if (bouquet.touched % 3 === 0) { const b = bouquet.bees.find(x => x.t < 0); if (b) { b.t = 0; b.from.copy(p); } } }
+
 /* the mailbox letter */
 function openMail() { if (phase !== 'explore') return; phase = 'mail'; turning = null; setHover(null); post.hot = false; cam.p.copy(camera.position); cam.l.copy(controls.target); controls.enabled = false;
   const v = post.env.getWorldPosition(V(0, 0, 0)).project(camera), m = $('mail'); m.style.setProperty('--mx', `${v.x * view.w / 2}px`); m.style.setProperty('--my', `${-v.y * view.h / 2 - view.h * .06}px`);
-  $('say').classList.add('gone'); sayTimer = 0; $('spots').hidden = true; $('reread').hidden = true; $('hud').classList.add('gone'); m.classList.remove('gone'); m.hidden = false; m.scrollTop = 0; $('sheet').focus({ preventScroll: true });
+  $('say').classList.add('gone'); sayTimer = 0; $('spots').hidden = true; $('reread').hidden = true; m.classList.remove('gone'); m.hidden = false; m.scrollTop = 0; $('sheet').focus({ preventScroll: true });
   Sound.hiss(.5, 1800, .08); if (Sound.ctx) { const t = Sound.ctx.currentTime; [79, 84, 88].forEach((n, i) => Sound.bell(n, t + i * .08, .1, 1.6)); } if (!calm) { setTimeout(() => Sound.hiss(.4, 2300, .1), 950); setTimeout(() => Sound.hiss(.8, 2700, .07), 1600); } }
 $('putback').onclick = () => { if (phase !== 'mail') return; phase = 'leaving'; Sound.hiss(.5, 1500, .07); $('mail').classList.add('gone'); setTimeout(() => { $('mail').hidden = true; explore(); }, 500); };
 const closeLetter = () => { $('letter').classList.add('gone'); return new Promise(r => setTimeout(() => { $('letter').hidden = true; r(); }, 600)); };
@@ -932,27 +985,31 @@ $('reread').onclick = () => { cam.p.copy(camera.position); cam.l.copy(controls.t
 $('replay').onclick = async () => { if (phase !== 'letter') return; phase = 'leaving'; await closeLetter(); await tween(.8, k => $('frost').style.opacity = k); reset(); await tween(1.2, k => $('frost').style.opacity = 1 - k); $('enter').focus({ preventScroll: true }); };
 document.addEventListener('keydown', e => { if (phase === 'mail') { if (e.key === 'Escape') $('putback').click(); if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('putback') ? $('mute') : $('putback')).focus(); } return; }
   if (e.key === 'Escape' && phase === 'letter' && $('paper').classList.contains('open')) { Letter.finish(); $('keep').click(); }
+  if (phase === 'bouquet' && !$('stepback').hidden) { if (e.key === 'Escape') $('stepback').click(); if (/^Arrow(Left|Right)$/.test(e.key)) { const n = bouquet.heads.length, i = bouquet.last ? bouquet.last.k : -1; touchFlower(bouquet.heads[(i + (e.key === 'ArrowLeft' ? -1 : 1) + n) % n]); } }
   if (phase === 'explore' && /^Arrow(Left|Right)$/.test(e.key)) { turning = atan2(camera.position.x, camera.position.z) + (e.key === 'ArrowLeft' ? -.45 : .45); idle = 0; }
   if (phase === 'letter' && e.key === 'Tab') { const f = [...$('letter').querySelectorAll('button')].filter(b => !b.closest('.gone') && getComputedStyle(b).opacity > .5).concat($('mute')), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1) + (i < 0 && e.shiftKey ? 1 : 0)) % f.length]?.focus(); } });
 
-function reset() { tweens = []; found.length = 0; for (const k in level) level[k] = 0; sect.fill(0); finaleOn = 0; starFly = 0; preview = 1; blizzard = 0; gift.t = snowman.t = -1; skater.phase = skater.trail = 0; train.a = 1.2; train.v = 0; letterSeen = false; Sound.layers = 1; sky.material.uniforms.uA.value = 0; sleigh.visible = false; sparks.clear(); smoke.clear(); restStar();
-  items.forEach(it => it.btn.setAttribute('aria-label', `Light ${it.name}`)); Letter.reset(); $('paper').style.animation = ''; $('reread').hidden = true; refresh(); $('say').classList.add('gone'); swap(false); phase = 'intro'; canvas.className = 'on'; introCam(); $('intro').classList.remove('off'); $('enter').disabled = false; }
+function reset() { tweens = []; found.length = 0; for (const k in level) level[k] = 0; sect.fill(0); finaleOn = 0; starFly = 0; preview = 1; blizzard = 0; gift.t = snowman.t = -1; bouquet.seen = false; bouquet.touched = bouquet.spin = bouquet.vel = 0; bouquet.last = null; bouquet.bees.forEach(b => b.t = -1); bouquet.heads.forEach(h => { h.hit = -9; h.near = 0; }); petals.clear(); skater.phase = skater.trail = 0; train.a = 1.2; train.v = 0; letterSeen = false; Sound.layers = 1; sky.material.uniforms.uA.value = 0; sleigh.visible = false; sparks.clear(); smoke.clear(); restStar();
+  items.forEach(it => it.btn.setAttribute('aria-label', `Light ${it.name}`)); Letter.reset(); $('paper').style.animation = ''; $('reread').hidden = true; $('say').classList.add('gone'); swap(false); phase = 'intro'; canvas.className = 'on'; introCam(); $('intro').classList.remove('off'); $('enter').disabled = false; }
 const restStar = () => { star.position.copy(STAR_REST); star.rotation.set(-.9, .3, .35); };
 
 /* ---------- pointer, hover, shaking ---------- */
-const pointer = { x: 0, y: 0, tx: 0, ty: 0, gust: 0 }, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const pointer = { live: false, x: 0, y: 0, tx: 0, ty: 0, gust: 0 }, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 const at = e => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.intersectObjects(targets, false)[0]?.object.userData || {}; };
+const flowerAt = e => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.intersectObjects(bouquet.heads.map(h => h.proxy), false)[0]?.object.userData.flower; };
 function setHover(it) { hover = it; canvas.classList.toggle('hot', !!it); }
 let down = null, last = null, flips = [], dirX = 0;
 addEventListener('pointermove', e => { pointer.tx = e.clientX / innerWidth * 2 - 1; pointer.ty = e.clientY / innerHeight * 2 - 1;
+  if (last && down && phase === 'bouquet') bouquet.vel = clamp((e.clientX - last.x) * .32, -7, 7);
+  pointer.live = e.pointerType === 'mouse' || !!down;
   if (last) { const dt = max(e.timeStamp - last.t, 1), vx = (e.clientX - last.x) / dt; pointer.gust = clamp(pointer.gust + (e.clientX - last.x) * .012, -6, 6);
-    if (abs(vx) > (touch ? .8 : 1.5) && Math.sign(vx) !== dirX) { dirX = Math.sign(vx); flips.push(e.timeStamp); flips = flips.filter(t => e.timeStamp - t < 1100); if (flips.length >= 6) storm(); } }
+    if (abs(vx) > (touch ? .8 : 1.5) && Math.sign(vx) !== dirX) { dirX = Math.sign(vx); flips.push(e.timeStamp); flips = flips.filter(t => e.timeStamp - t < 1100); if (flips.length >= 6 && phase !== 'bouquet') storm(); } }
   last = { x: e.clientX, y: e.clientY, t: e.timeStamp };
   if (down && hypot(e.clientX - down.x, e.clientY - down.y) > 7) { down.moved = true; turning = null; }
-  if (e.pointerType === 'mouse' && !down) { if (phase === 'explore' && e.target === canvas) { const u = at(e); setHover(u.it || null); post.hot = !!u.post; if (u.star || u.post) canvas.classList.add('hot'); } else if (phase === 'intro') canvas.classList.toggle('hot', overGlobe(e)); } });
+  if (e.pointerType === 'mouse' && !down) { if (phase === 'explore' && e.target === canvas) { const u = at(e); setHover(u.it || null); post.hot = !!u.post; if (u.star || u.post) canvas.classList.add('hot'); } else if (phase === 'intro') canvas.classList.toggle('hot', overGlobe(e)); else if (phase === 'bouquet') canvas.classList.toggle('hot', !!flowerAt(e)); } });
 const globeBall = new THREE.Sphere(V(0, 7, 0), 20), overGlobe = e => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectsSphere(globeBall); };
 canvas.addEventListener('pointerdown', e => { down = down ? { ...down, moved: true } : { x: e.clientX, y: e.clientY }; idle = 0; canvas.classList.add('grabbing'); });
-addEventListener('pointerup', e => { canvas.classList.remove('grabbing'); if (down && !down.moved && e.target === canvas) { if (phase === 'intro' && !$('enter').disabled && overGlobe(e)) enter(); else if (phase === 'explore') { const u = at(e); if (u.it) light(u.it); else if (u.post) openMail(); else if (u.star && found.length < 5) { say('The star is waiting for five lights.', 3.5); burst(star.position, 14); } } } down = null; });
+addEventListener('pointerup', e => { canvas.classList.remove('grabbing'); if (down && !down.moved && e.target === canvas) { if (e.pointerType !== 'mouse') pointer.live = false; if (phase === 'bouquet') { const h = flowerAt(e); if (h) touchFlower(h); } else if (phase === 'intro' && !$('enter').disabled && overGlobe(e)) enter(); else if (phase === 'explore') { const u = at(e); if (u.it) light(u.it); else if (u.post) openMail(); else if (u.star && found.length < 5) { say('The star is waiting for five lights.', 3.5); burst(star.position, 14); } } } down = null; });
 addEventListener('pointercancel', () => { down = null; canvas.classList.remove('grabbing'); });
 $('enter').onclick = enter;
 function storm() { flips = []; if (blizzard > 0 || phase === 'letter' || phase === 'mail') return; blizzard = 5.5; Sound.hiss(3, 900, .06); }
@@ -977,8 +1034,8 @@ function update(dt) {
   cottage.paneMat.emissiveIntensity = 2.1 * lit('cottage') * flick; snowman.lamp.emissiveIntensity = 2.6 * lit('snowman') * flick; train.pane.emissiveIntensity = 2 * lit('train');
   [houseB.paneMat, chapel.paneMat, houseC.paneMat, stallGlow].forEach((m, i) => { const v = max(sect[i], pv); m.emissiveIntensity = (i === 3 ? 2.4 : 1.7) * v; });
   lampMats.forEach((m, i) => { const v = max(sect[i], pv); m.emissiveIntensity = 2.6 * v; lampHalos[i].material.opacity = .42 * v; });
-  snowman.halo.material.opacity = .26 * lit('snowman'); trainHalo.material.opacity = .5 * lit('train'); gift.halo.material.opacity = .55 * level.gift;
-  P.cottage.intensity = 21 * lit('cottage') * flick; P.pond.intensity = 20 * lit('pond'); P.gift.intensity = 17 * max(level.gift, pv * .3); P.snowman.intensity = 5 * lit('snowman') * flick;
+  snowman.halo.material.opacity = .26 * lit('snowman'); trainHalo.material.opacity = .5 * lit('train'); gift.halo.material.opacity = .3 * level.gift;
+  P.cottage.intensity = 21 * lit('cottage') * flick; P.pond.intensity = 20 * lit('pond'); P.gift.intensity = 23 * max(level.gift, pv * .15); P.snowman.intensity = 5 * lit('snowman') * flick;
   const tl = max(sect.reduce((a, b) => a + b) / 5 * .62 + all * .5, pv * .7); P.tree.intensity = 80 * tl; treeHalo.material.opacity = .03 + .15 * tl + .05 * all; P.globe.intensity = room.visible ? 330 : 0;
   hemi.intensity = room.visible ? .5 : .5 + .2 * all; front.intensity = room.visible ? .4 : .3; moonLight.intensity = room.visible ? .7 : 1.35; tablePool.material.opacity = .5 + .03 * sin(T * .8);
 
@@ -1005,10 +1062,22 @@ function update(dt) {
     const b = snowman.body, w = T * 6.2; b.rotation.z = sin(w) * .13 * dance; b.rotation.y = sin(w * .5) * .38 * dance; b.position.y = abs(sin(w)) * .16 * dance; const q = 1 + sin(w * 2) * .03 * dance; b.scale.set(2 - q, q, 2 - q);
     snowman.arm.rotation.set(0, -.35 * tip, lerp(.35, 1.62, tip) + sin(w) * .5 * dance * (1 - tip)); snowman.hat.position.set(.02 + .3 * tip, 3.36 + .42 * tip, -.03 + .12 * tip); snowman.hat.rotation.set(.35 * tip, 0, -.1 - .55 * tip); }
 
-  /* gift and lanterns */
-  if (gift.t >= 0) { gift.t += dt; const s = gift.t, k = clamp(s / 1.25); gift.lid.position.set(-2.05 * k, 1.42 + 9.5 * k * (1 - k) * .82 - 1.3 * k, .55 * k); gift.lid.rotation.set(0, k * .9, k < 1 ? k * (TAU + .22) : .22); lanterns.visible = true;
-    lanterns.list.forEach((l, i) => { const t = max(0, s - .35 - l.d), k = outCubic(clamp(t / 9)), a = l.a + t * l.w + k * 1.2, r = l.r * smooth(0, 1, k), sc = l.s * smooth(0, .8, t) * .9; tmp.set(1 + (sin(a) * r - 1) * k, lerp(gift.g.position.y + .7, l.y + sin(T * .5 + l.p) * .45, k), 9 + (cos(a) * r - 9) * k); tq.setFromAxisAngle(up, a); tm.compose(tmp, tq, V(sc, sc, sc)); lanterns.setMatrixAt(i, tm); }); lanterns.instanceMatrix.needsUpdate = true;
-  } else { lanterns.visible = false; gift.lid.position.set(0, 1.42, 0); gift.lid.rotation.set(0, 0, 0); }
+  /* gift and bouquet */
+  if (gift.t >= 0) { gift.t += dt; const s = gift.t, k = clamp(s / 1.25); gift.lid.position.set(-2.05 * k, 1.42 + 9.5 * k * (1 - k) * .82 - 1.3 * k, .55 * k); gift.lid.rotation.set(0, k * .9, k < 1 ? k * (TAU + .22) : .22);
+  } else { gift.lid.position.set(0, 1.42, 0); gift.lid.rotation.set(0, 0, 0); }
+
+  { const s = gift.t < 0 ? -1 : gift.t - .55, up1 = clamp(s / 1.5), back = up1 <= 0 ? 0 : 1 + 2.2 * (up1 - 1) ** 3 + 1.2 * (up1 - 1) ** 2, close = phase === 'bouquet'; bouquet.g.visible = s > 0 && gift.t > 0;
+    if (bouquet.g.visible) { bouquet.g.scale.set(max(.001, back * smooth(0, .8, up1)), max(.001, back), max(.001, back * smooth(0, .8, up1)));
+      bouquet.vel *= Math.exp(-dt * 2.4); bouquet.spin += (bouquet.vel + (close && !down && !calm ? .07 : 0)) * dt; bouquet.turn.rotation.y = bouquet.spin;
+      bouquet.turn.updateWorldMatrix(true, false);
+      for (const h of bouquet.heads) { const t = s - .8 - h.wait, o = clamp(t / 1.7), open = o <= 0 ? 0 : 1 + 2 * (o - 1) ** 3 + (o - 1) ** 2; let near = 0;
+        if (close && pointer.live) { h.ndc.copy(h.dir).multiplyScalar(2.6).add(tmp.set(0, 1.72, 0)); bouquet.turn.localToWorld(h.ndc); const face = h.ndc.distanceTo(camera.position); h.ndc.project(camera); const dx = (h.ndc.x - pointer.tx) * view.a, dy = h.ndc.y + pointer.ty; near = Math.exp(-(dx * dx + dy * dy) * 13) * smooth(11.5, 8.5, face + (view.tall ? -2 : 0)); }
+        h.near = ease(h.near, near, dt, 7); const a = T - h.hit, bounce = a > 0 && a < 2.5 ? h.amp * Math.exp(-a * 3.2) * sin(a * 15) : 0, wind = sin(T * 1.3 + h.k * .9) * .035 + snowU.uB.value * sin(T * 9 + h.k) * .09;
+        h.g.position.copy(h.at).addScaledVector(h.dir, .2 * h.near + .22 * bounce); tq.setFromAxisAngle(tmp.set(cos(h.k), 0, sin(h.k)), wind + bounce * .3); h.g.quaternion.copy(h.q).multiply(tq);
+        const z = h.s * lerp(.55, 1, clamp(open)) * (1 + .13 * h.near + .22 * bounce); h.g.scale.setScalar(z); h.m.morphTargetInfluences[0] = open * (.93 + .1 * h.near) + bounce * .12; h.mat.glow.value = .15 + (.12 * h.near + (a > 0 ? .3 * h.amp * Math.exp(-a * 2.6) : 0)) * h.lum;
+        if (!h.done && o > .5) { h.done = true; if (!calm) { h.g.getWorldPosition(tmp); for (let i = 0; i < 2; i++) petals.emit(tmp, V(rndm(1.6) + h.dir.x, 1.6 + Math.random(), rndm(1.6) + h.dir.z), h.col); burst(tmp, 3, GOLD, 1.2, .8); } } if (o === 0) h.done = false; } }
+    bouquet.bees.forEach(x => { x.b.visible = x.t >= 0; if (x.t < 0) return; x.t += dt; const a = x.p + x.t * x.v, k = smooth(0, 2.5, x.t), rr = x.r + .4 * sin(x.t * .9 + x.p), f = sin(x.t * 15 + x.p); tmp.set(1 + cos(a) * rr, x.y + .5 * sin(x.t * 1.1 + x.p) + f * .03, 9 + sin(a) * rr); x.b.position.lerpVectors(x.from, tmp, k); x.b.rotation.set(.8, -a + (x.v > 0 ? PI : 0), 0, 'YXZ'); x.b.scale.setScalar(1.25); x.w[0].rotation.z = .35 + f * .75; x.w[1].rotation.z = -.35 - f * .75; });
+    petals.tick(dt); }
 
   /* glow on things still to find */
   const hint = idle > 11 ? .5 + .5 * sin(T * 3) : 0;
@@ -1032,7 +1101,7 @@ function update(dt) {
   /* camera */
   pointer.x = ease(pointer.x, pointer.tx, dt, 2.5); pointer.y = ease(pointer.y, pointer.ty, dt, 2.5);
   if (phase === 'explore') { if (turning !== null) { const p = camera.position, a = atan2(p.x, p.z); let d = turning - a; d = atan2(sin(d), cos(d)); const r = hypot(p.x, p.z), q = a + d * (1 - Math.exp(-dt * 4)); p.x = sin(q) * r; p.z = cos(q) * r; if (abs(d) < .01) turning = null; } controls.update(); cam.p.copy(camera.position); cam.l.copy(controls.target); cam.sway = 0; }
-  else { cam.sway = ease(cam.sway, phase === 'intro' ? 5 : phase === 'letter' ? 1.2 : 0, dt, 1.5); applyCam(); }
+  else { cam.sway = ease(cam.sway, phase === 'intro' ? 5 : phase === 'letter' ? 1.2 : phase === 'bouquet' ? .5 : 0, dt, 1.5); applyCam(); }
   if (B > .02 && !calm && phase !== 'letter') { camera.position.x += sin(T * 31) * .05 * B; camera.position.y += sin(T * 37) * .04 * B; }
   applyLens(); glass.visible = room.visible;
 }
@@ -1044,7 +1113,7 @@ renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 function goLite() { lite = true; bloom.enabled = false; moonLight.castShadow = false; snow.geometry.setDrawRange(0, SN / 2 | 0); target.samples = composer.renderTarget2.samples = 0; target.dispose(); composer.renderTarget2.dispose(); Object.assign(glass.material, { transmission: 0, transparent: true, opacity: .1 }); glass.material.needsUpdate = true; }
 function loop(now) { requestAnimationFrame(loop); const raw = (now - prev) / 1000; prev = now; const dt = clamp(raw, 0, .2); update(dt); renderer.shadowMap.needsUpdate = tick++ % (small ? 3 : 2) === 0; composer.render();
   if (raw < 3 && !document.hidden) { frames++; acc += raw; if (acc > 2.5) { const fps = frames / acc; if (fps < (small ? 28 : 50)) { if (ratio > .8) { ratio = max(.75, ratio * .8); measure(); } else if (fps < 24 && !lite) goLite(); } frames = acc = 0; } } }
-addEventListener('resize', measure); refresh(); restStar(); measure(); update(.016);
+addEventListener('resize', measure); restStar(); measure(); update(.016);
 /*TEST*/
 await renderer.compileAsync(scene, camera); composer.render();
 canvas.classList.add('on'); $('enter').textContent = 'Look inside'; $('enter').disabled = false; prev = performance.now(); requestAnimationFrame(loop);
