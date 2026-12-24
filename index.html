@@ -13,8 +13,8 @@
    YOUR MESSAGE: change the names and words here. Nothing else needs editing.
    ==================================================================== */
 const CONFIG = {
-  to: "family and friends",        // shown as "Dear ...,"
-  from: "",                        // your name, shown under "With love,"
+  to: "Jannah",                    // shown as "Dear ...,"
+  from: "Raijixn",                 // your name, shown under "With love,"
   message: [
     "Every light in this little village is here because you found it.",
     "That is what you do for the people around you, too.",
@@ -28,6 +28,11 @@ const CONFIG = {
      Leave an empty line between paragraphs. */
   mailboxEnvelope: "For you",      // written on the front of the envelope
   mailboxLetter: `
+To my dearest asawa, my baby Jannah
+
+Merry Christmas, Baby ko! It's our first Christmas together and literally my first time to celebrate Christmas with LOML. Marami pang Christmas and New Year ang dadaan na magkasama tayo. You know the rest baby, Mahal na Mahal kita palagi, Baby🩷
+
+Truly yours, Raijixn
 `
 };
 /* ==================================================================== */
@@ -148,6 +153,7 @@ body:has(#stepback:not([hidden])) #say,body:has(#reread:not([hidden])) #say{bott
 @keyframes sheet{from{transform:translateY(4vh) scale(.6);opacity:0}25%{opacity:1}to{transform:none}}
 .sheet p{margin:0 0 .7em;white-space:pre-line;animation:ink .9s calc(2.9s + var(--i)*.35s) both}
 .sheet p:last-child{margin:0}
+.heart{width:.82em;height:.75em;margin-left:.18em;vertical-align:-.04em} /* drawn, because older phones have no pink heart */
 @keyframes ink{from{opacity:0}}
 #putback{min-height:48px;padding:0 24px;border-radius:7px;background:var(--cranberry);color:#fff4df;animation:ink .6s 3.2s both}
 #putback:hover{background:#ba2a45}
@@ -295,7 +301,7 @@ const Letter = {
 Letter.build();
 const mailText = CONFIG.mailboxLetter.trim();
 $('envname').textContent = CONFIG.mailboxEnvelope;
-(mailText || 'This letter is still being written.\n\nIt will be here soon.').split(/\n\s*\n/).forEach((t, i) => { const p = document.createElement('p'); p.textContent = t.trim(); p.style.setProperty('--i', Math.min(i, 8)); $('sheet').append(p); });
+(mailText || 'This letter is still being written.\n\nIt will be here soon.').split(/\n\s*\n/).forEach((t, i) => { const p = document.createElement('p'); t.trim().split('🩷').forEach((part, k) => { if (k) p.insertAdjacentHTML('beforeend', '<svg class="heart" viewBox="0 0 24 22" role="img" aria-label="pink heart"><path fill="#f48fb4" d="M12 21C5 15.500 1 12 1 7a6 6 0 0 1 11-3.300A6 6 0 0 1 23 7c0 5-4 8.500-11 14z"/></svg>'); p.append(part); }); p.style.setProperty('--i', Math.min(i, 8)); $('sheet').append(p); });
 
 function showLetterOnly() {
   document.documentElement.classList.add('flat');
