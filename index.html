@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The snow globe</title>
-<meta name="claude:search" content="An interactive 3D Christmas gift page. A glowing snow globe sits on a table at night; you fly inside, find and light five things in a miniature wooden village, look through photos hung around the Christmas tree, play with a bouquet that blooms from a gift box, open a letter from the mailbox, and a sealed letter opens at the end. Three.js scene with snow, a music box tune, a toy train, a skater and an aurora. Also: Christmas card, holiday greeting, winter diorama.">
+<meta name="claude:search" content="An interactive 3D Christmas gift page. A glowing snow globe sits on a table at night; you fly inside, find and light five things in a miniature wooden village, spin a Christmas tree hung with photos and ornaments that ring, play with a bouquet that blooms from a gift box, open a letter from the mailbox, and a sealed letter opens at the end. Three.js scene with snow, a music box tune, a toy train, a skater and an aurora. Also: Christmas card, holiday greeting, winter diorama.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#070b1c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='13' r='12' fill='%23213a7c'/%3E%3Cpath d='M16 4l7 15H9z' fill='%23f7ead0'/%3E%3Cpath d='M6 22h20l2 8H4z' fill='%23a11f38'/%3E%3C/svg%3E">
@@ -120,10 +120,13 @@ body:has(#stepback:not([hidden])) #say,body:has(#reread:not([hidden])) #say{bott
 #sealhint{position:absolute;left:0;right:0;top:calc(66.7% + 18px);text-align:center;margin:0;font-size:19px;text-shadow:0 1px 10px #050920}
 .tray:has(.open) #sealhint{display:none}
 .after{display:flex;flex-wrap:wrap;gap:14px 18px;justify-content:center}
-.after button,#reread,#stepback{min-height:48px;padding:0 24px;border-radius:7px;background:var(--cranberry);color:#fff4df}
-.after button:hover,#reread:hover,#stepback:hover{background:#ba2a45}
+.after button,#reread,#under button{min-height:48px;padding:0 24px;border-radius:7px;background:var(--cranberry);color:#fff4df}
+.after button:hover,#reread:hover,#under button:hover{background:#ba2a45}
 .after button+button{background:#1b2c62}.after button+button:hover{background:#27407f}
-#reread,#stepback{position:fixed;left:50%;bottom:max(22px,4vh);transform:translateX(-50%)}
+#under #seephotos{background:#1b2c62}#under #seephotos:hover{background:#27407f}
+#under{display:flex;gap:12px;width:max-content;transition:opacity .3s}
+@media (max-width:480px){#under button{padding:0 16px;font-size:17px}}
+#reread,#under{position:fixed;left:50%;bottom:max(22px,4vh);transform:translateX(-50%)}
 .still .paper{animation:none}
 
 /* the letter from the mailbox */
@@ -202,7 +205,7 @@ body:has(#stepback:not([hidden])) #say,body:has(#reread:not([hidden])) #say{bott
 <div id="spots" hidden></div>
 <p id="say" class="gone" role="status" aria-live="polite"></p>
 <button id="reread" hidden>Read the letter</button>
-<button id="stepback" hidden>Back to the village</button>
+<div id="under"><button id="seephotos" hidden>See the photos</button><button id="stepback" hidden>Back to the village</button></div>
 
 <section id="album" role="dialog" aria-modal="true" aria-label="Photos from the tree" hidden>
   <div class="print" id="print"><img id="shot" alt="" draggable="false"></div>
@@ -563,7 +566,7 @@ const pineGeo = (() => { const k = new Kit(); k.add(cyl(.12, .16, .7, 7), C.wood
 
 /* ---------- the big tree ---------- */
 const tree = new THREE.Group(); tree.position.copy(TREE); village.add(tree);
-const TIERS = 11, treeTop = 13.1, sections = [[], [], [], [], []];
+const TIERS = 11, treeTop = 13.1, sections = [[], [], [], [], []], tipRows = [], baubles = { list: [], mesh: null, live: 0 };
 { const bough = (snowy) => { const g = cone(.5, 1, 7).clone(); const c = new THREE.ConeGeometry(.5, 1, 7, 9); c.rotateZ(-PI / 2); c.translate(.5, 0, 0); g.dispose();
     const p = c.attributes.position;
     for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const q = max(1 - x, .0001), len = hypot(y, z), w = len > .0001 ? 1 / (.5 * q) * len : 0, ny = len ? y / len : 0, nz = len ? z / len : 0, f = w * q ** .62 * .5;
@@ -577,13 +580,14 @@ const TIERS = 11, treeTop = 13.1, sections = [[], [], [], [], []];
       const m = mtx([0, yy, 0], [0, a, rnd(-.05, .05)], [len, len, wide]);
       green.push(m); cols.push(tint.set(pick([C.pine, C.pineD, '#2b6149'])).getHex()); if (rnd() < .8) white.push(m);
       const tip = V(.97, -.32, 0).applyMatrix4(m); tips.push(tip);
-      if (rnd() < .78 && i < TIERS - 1) { const s = rnd(.13, .29) * (1 - f * .3); orn.push(mtx([tip.x * .97, tip.y - s * .8, tip.z * .97], [0, 0, 0], s)); ornC.push(pick([C.cran, C.cran, '#e0a63f', '#f0dcb4', '#3f6fb0'])); }
+      if (rnd() < .78 && i < TIERS - 1) { const s = rnd(.13, .29) * (1 - f * .3); baubles.list.push({ p: V(tip.x * .97, tip.y - s * .8, tip.z * .97), s, tip, hit: -9, near: 0 }); orn.push(mtx([tip.x * .97, tip.y - s * .8, tip.z * .97], [0, 0, 0], s)); ornC.push(pick([C.cran, C.cran, '#e0a63f', '#f0dcb4', '#3f6fb0'])); }
       for (const x of [.62, .86]) { if (rnd() < (x < .7 ? .75 : .85)) { const b = V(x, .1 - .34 * x ** 1.7, rnd(-.12, .12)).applyMatrix4(m); sections[min(4, Math.floor(f * 4.999))].push({ p: b, c: pick(['#ffb55c', '#ffb55c', '#ffd79a', '#ff2414']), ph: rnd(TAU) }); } } }
+    tipRows.push(tips);
     if (i % 2 === 0 && i < TIERS - 1) { /* a beaded garland that sags between the bough tips */
       for (let j = 0; j < n; j++) { const p = tips[j], q = tips[(j + 1) % n], c = Math.ceil(p.distanceTo(q) / .15); for (let s = 0; s < c; s++) { const t = s / c; bead.push(mtx([lerp(p.x, q.x, t), lerp(p.y, q.y, t) + .09 - .9 * t * (1 - t) * min(1, p.distanceTo(q)), lerp(p.z, q.z, t)], [0, 0, 0], .062)); } } } }
   tree.add(new Kit().add(wobble(cyl(.35, .62, 4, 12), .04), C.woodD, [0, 1.2, 0]).add(cone(1.9, 9.8, 12), '#0f2f24', [0, 7.4, 0]).add(cone(.42, 1.3, 9), C.pine, [0, 12.75, 0]).add(cone(.27, .7, 9), C.snow, [0, 13.1, 0]).add(cyl(1, .85, .8, 14), C.cran, [0, .15, 0]).add(ring(.98, .08), C.gold, [0, .5, 0], [PI / 2, 0, 0]).add(ball(.95, 16), C.snow, [0, .5, 0], [0, 0, 0], [1, .22, 1]).mesh());
   tree.add(inst(bough(false), new THREE.MeshStandardMaterial({ roughness: .85 }), green, cols), inst(bough(true), new THREE.MeshStandardMaterial({ color: C.snow, roughness: .95 }), white));
-  tree.add(inst(ball(1, 16), new THREE.MeshStandardMaterial({ roughness: .22, metalness: .35, envMap, envMapIntensity: 1.6 }), orn, ornC, false));
+  baubles.mesh = inst(ball(1, 16), new THREE.MeshStandardMaterial({ roughness: .22, metalness: .35, envMap, envMapIntensity: 1.6 }), orn, ornC, false); baubles.list.forEach((b, i) => b.col = new THREE.Color(ornC[i])); tree.add(baubles.mesh);
   tree.add(inst(ball(1, 6), new THREE.MeshStandardMaterial({ color: '#e8bd6a', roughness: .3, metalness: .5, envMap, envMapIntensity: 1.4 }), bead, null, false)); }
 const bulbSets = sections.map(list => { const m = inst(ball(.115, 8), new THREE.MeshBasicMaterial(), list.map(b => mtx([b.p.x, b.p.y, b.p.z])), list.map(() => '#fff'), false); m.receiveShadow = false; list.forEach(b => b.col = new THREE.Color(b.c)); tree.add(m); return m; });
 const treeHalo = glowSprite('#ff9a3d', 24); treeHalo.position.set(0, 6.5, 0); tree.add(treeHalo);
@@ -921,27 +925,25 @@ const post = { g: new THREE.Group(), env: new THREE.Group(), mat: new THREE.Mesh
   const m = e.mesh(post.mat, false); m.receiveShadow = false; post.env.add(m); post.halo = glowSprite('#ffd08a', 3.2); post.env.add(post.halo); post.env.position.y = 2.95; post.g.add(k.mesh(), post.env); put(post.g, 5.3, 10.7, .2, .95); }
 const postHits = [proxy(post.env, .95, 0, 0, 0), proxy(post.g, .8, 0, 1.4, 0)]; postHits.forEach(m => m.userData.post = true);
 { const b = document.createElement('button'), t = document.createElement('span'); b.className = 'spot'; b.setAttribute('aria-label', 'Open the letter from the mailbox'); t.textContent = 'A letter'; b.append(t); b.onclick = () => openMail(); b.onfocus = () => { if (b.matches(':focus-visible')) faceItem({ obj: post.g }); }; $('spots').append(b); post.btn = b; }
-/* the photos, clipped to a string of lights that winds around the tree */
-const photos = { g: new THREE.Group(), cards: [], spin: 0, hot: null, open: 0, aim: null, bulbs: null };
-{ const N = PHOTOS.length, COLS = 5, ROWS = 4, S = 2048, CW = S / COLS, CH = S / ROWS, TURNS = 2.4, Y0 = 5.25, Y1 = 11.5, DROP = 1.3;
-  const reach = y => 4.5 * (1 - clamp((y - DROP - 2.7) / 9.7)) ** .92 + 1.75, spot = t => { const a = .24 + t * TURNS * TAU, y = lerp(Y0, Y1, t), r = reach(y); return V(sin(a) * r, y, cos(a) * r); };
-  const run = [0]; for (let i = 1; i <= 600; i++) run.push(run[i - 1] + spot(i / 600).distanceTo(spot((i - 1) / 600)));
-  const along = d => { const i = run.findIndex(v => v >= d * run[600]); return clamp(i / 600); };
+/* the photos: small prints tied to the tips of the branches, lying against the tree and turning with it */
+const photos = { g: new THREE.Group(), cards: [], hot: null, open: 0, aim: null, back: 'explore' };
+const play = { spin: 0, vel: 0, y: 6, to: 6, ready: false, hot: false, near: null, waves: [], touched: 0, rest: 0 };
+{ const COLS = 5, ROWS = 4, S = 2048, CW = S / COLS, CH = S / ROWS, places = [];
+  for (const [lo, hi, n, turn] of [[2, 3, 7, .1], [4, 5, 5, .45], [6, 7, 4, .1], [8, 8, 3, .7]]) for (let q = 0; q < n; q++) { const tier = q % 2 ? hi : lo, want = turn + q / n * TAU, off = p => abs(atan2(sin(atan2(p.x, p.z) - want), cos(atan2(p.x, p.z) - want)));
+    const tip = tipRows[tier].reduce((a, p) => off(p) < off(a) ? p : a); places.push({ tip, size: lerp(.55, .43, (tier - 2) / 6) }); baubles.list.forEach(b => { if (b.tip === tip) b.off = true; }); }
   const sheet = document.createElement('canvas'), x = sheet.getContext('2d'); sheet.width = sheet.height = S; x.fillStyle = '#f8eed9'; x.fillRect(0, 0, S, S);
   const tex = new THREE.CanvasTexture(sheet); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const bow = new Kit().add(ball(.13, 10), C.cran, [0, -.02, .07]).add(ball(.2, 10), C.cran, [-.2, .05, .05], [0, 0, -.35], [1, .62, .5]).add(ball(.2, 10), C.cran, [.2, .05, .05], [0, 0, .35], [1, .62, .5]).mesh().geometry, bowMat = new THREE.MeshStandardMaterial({ color: '#c42a48', roughness: .5, emissive: '#5a0c1c', emissiveIntensity: .7 });
   photos.ready = Promise.all(PHOTOS.map(([w, h, src], i) => {
     const k = min(2.15 / w, 2 / h), pw = w * k, ph = h * k, cw = pw + .18, ch = ph + .42, px = min((CW - 8) / cw, (CH - 8) / ch), u0 = (i % COLS) * CW + 4, v0 = Math.floor(i / COLS) * CH + 4;
     const geo = new THREE.BoxGeometry(cw, ch, .05), uv = geo.attributes.uv; for (let q = 0; q < uv.count; q++) { const face = q >> 2, flat = face < 4; uv.setXY(q, (u0 + (flat ? 3 : uv.getX(q) * cw * px)) / S, 1 - (v0 + (flat ? 3 : (1 - uv.getY(q)) * ch * px)) / S); }
-    geo.translate(0, -ch / 2, 0); const t = along((i + .35) / (N - .3)), p = spot(t), hang = new THREE.Group(), m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex })), c = { hang, m, i, p, a: atan2(p.x, p.z), r: hypot(p.x, p.z), h: 0 };
-    m.position.y = -.06; m.userData.photo = c; const clip = new THREE.Mesh(box(.13, .3, .15, .03), new THREE.MeshStandardMaterial({ color: C.gold, roughness: .35, metalness: .5, emissive: '#7a4a12', emissiveIntensity: .5 })); hang.add(m, clip); hang.position.copy(p); hang.rotation.y = c.a; photos.g.add(hang); photos.cards.push(c);
+    geo.translate(0, -ch / 2, 0); const { tip, size } = places[i], a = atan2(tip.x, tip.z), hang = new THREE.Group(), m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex })), c = { hang, m, i, a, r: hypot(tip.x, tip.z) + .16, y: tip.y + .1, size, h: 0 };
+    m.position.y = -.1; m.userData.photo = c; hang.add(m, new THREE.Mesh(bow, bowMat)); hang.rotation.order = 'YXZ'; photos.g.add(hang); photos.cards.push(c);
     const img = new Image(); img.src = src; return img.decode().then(() => { x.imageSmoothingQuality = 'high'; x.drawImage(img, u0 + .09 * px, v0 + .09 * px, pw * px, ph * px); tex.needsUpdate = true; }).catch(() => {}); }));
-  const line = new THREE.CatmullRomCurve3(Array.from({ length: 90 }, (_, i) => spot(i / 89))), cord = new THREE.Mesh(new THREE.TubeGeometry(line, 420, .032, 5), new THREE.MeshStandardMaterial({ color: '#d9a94e', roughness: .5, emissive: '#6b4313', emissiveIntensity: .6 })); photos.g.add(cord);
-  const dots = []; for (let i = 0; i < N * 3; i++) { const p = spot(along((i + .5) / (N * 3))); dots.push(mtx([p.x, p.y - .07, p.z], [0, 0, 0], [1, 1.35, 1])); }
-  photos.bulbs = new THREE.InstancedMesh(ball(.075, 8), new THREE.MeshBasicMaterial({ color: '#ffc370' }), dots.length); dots.forEach((m, i) => photos.bulbs.setMatrixAt(i, m)); photos.g.add(photos.bulbs);
-  photos.g.position.copy(TREE); village.add(photos.g); }
-{ const b = document.createElement('button'), t = document.createElement('span'); b.className = 'spot'; b.setAttribute('aria-label', 'Look at the photos on the tree'); t.textContent = 'Photos'; b.append(t); b.onclick = () => openPhoto(frontCard()); $('spots').append(b); photos.btn = b; }
-const frontCard = () => { const e = camera.position; return photos.cards.slice(0, 9).reduce((a, c) => { const d = c.m.getWorldPosition(V(0, 0, 0)).distanceTo(e); return !a || d < a.d ? { c, d } : a; }, null).c; };
-const blockers = [new THREE.Mesh(cone(3.6, 11.5, 10))]; blockers[0].position.set(TREE.x, 7.6, TREE.z); blockers[0].visible = false; village.add(blockers[0]);
+  tree.add(photos.g); }
+{ const b = document.createElement('button'), t = document.createElement('span'); b.className = 'spot'; b.setAttribute('aria-label', 'Go up to the Christmas tree and its photos'); t.textContent = 'The tree'; b.append(t); b.onclick = () => openTree(); $('spots').append(b); photos.btn = b; }
+const frontCard = () => { const e = camera.position; return photos.cards.slice(0, 7).reduce((a, c) => { const d = c.m.getWorldPosition(V(0, 0, 0)).distanceTo(e); return !a || d < a.d ? { c, d } : a; }, null).c; };
+const blockers = [new THREE.Mesh(cone(4.9, 12.6, 14))]; blockers[0].userData.tree = true; blockers[0].position.set(TREE.x, 7.1, TREE.z); blockers[0].visible = false; village.add(blockers[0]);
 const targets = [...items.flatMap(i => i.hit), starHit, ...postHits, ...photos.cards.map(c => c.m), ...blockers];
 
 /* ---------- time helpers ---------- */
@@ -986,7 +988,7 @@ async function enter() {
     await tween(4.6, k => { cam.p.copy(polar(az * k + .85 * sin(PI * k) * (1 - k * .5), lerp(18.4, view.dist, k), 9 - 1.6 * sin(PI * k))); cam.l.lerpVectors(look, LOOK, k); }, outCubic);
   }
   frost.opacity = 0; preview = 0; explore();
-  say(touch ? 'The village has gone dark. Drag to look around, and tap what glows, or any photo on the tree.' : 'The village has gone dark. Drag to look around, and click what glows, or any photo on the tree.', 9);
+  say(touch ? 'The village has gone dark. Drag to look around, and tap what glows, or the tree.' : 'The village has gone dark. Drag to look around, and click what glows, or the tree.', 9);
 }
 function explore() { phase = 'explore'; camera.position.copy(cam.p); controls.target.copy(LOOK); controls.enabled = true; controls.update(); idle = 0; $('spots').hidden = false; canvas.classList.add('grab'); $('reread').hidden = !letterSeen; }
 
@@ -1032,22 +1034,39 @@ async function openBouquet() { const first = !bouquet.seen; bouquet.seen = true;
   if (first) { for (let i = 0; i < 14; i++) if (Sound.ctx) Sound.bell([60, 62, 64, 67, 69][i % 5] + 12 * Math.floor(i / 5) + 12, Sound.ctx.currentTime + 1.1 + i * .16, .06, 1.8); await wait(.7); if (phase !== 'bouquet') return; }
   const d = view.tall ? 10.6 : 8.6, az = .2, x = 1 + sin(az) * d, z = 9 + cos(az) * d; await glide(atan2(x, z), hypot(x, z), view.tall ? 5.4 : 4.7, V(1, view.tall ? 2.5 : 2.55, 9), first ? 2.6 : 1.8);
   if (phase !== 'bouquet') return; say(touch ? 'Tap the flowers. Drag to turn the bouquet.' : 'Touch the flowers. Drag to turn the bouquet.', 6); $('stepback').hidden = false; }
-$('stepback').onclick = async () => { if (phase !== 'bouquet') return; $('stepback').hidden = true; $('say').classList.add('gone'); sayTimer = 0; if (found.length === 5 && !starFly) { finale(true); return; } phase = 'leaving'; await glide(.24, view.dist, 9, LOOK, 2); explore(); };
+$('stepback').onclick = async () => { if (phase === 'tree' && play.ready) { play.ready = false; phase = 'leaving'; $('stepback').hidden = $('seephotos').hidden = true; $('say').classList.add('gone'); sayTimer = 0; photos.hot = play.near = null; await glide(.24, view.dist, 9, LOOK, 2); explore(); return; } if (phase !== 'bouquet') return; $('stepback').hidden = true; $('say').classList.add('gone'); sayTimer = 0; if (found.length === 5 && !starFly) { finale(true); return; } phase = 'leaving'; await glide(.24, view.dist, 9, LOOK, 2); explore(); };
 const NOTES = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88];
 function touchFlower(h) { h.hit = T; h.amp = 1; bouquet.last = h; bouquet.touched++; if (Sound.ctx) { const t = Sound.ctx.currentTime, n = NOTES[h.k * 5 % NOTES.length] + 12; Sound.bell(n, t, .17, 2.4); Sound.bell(n + (h.k % 2 ? 7 : 4), t + .07, .06, 2); }
   bouquet.heads.forEach(o => { if (o !== h) { const d = o.at.distanceTo(h.at); if (d < 2.6) { o.hit = T + d * .11; o.amp = .55 * (1 - d / 2.9); } } });
   const p = h.g.localToWorld(V(0, .35, 0)), o = bouquet.g.getWorldPosition(V(0, 0, 0)); o.y += 1.6; const out = p.clone().sub(o).normalize(); for (let i = 0; i < (calm ? 4 : 11); i++) petals.emit(p, V(out.x * 1.6 + rndm(1.3), 1.5 + out.y + Math.random() * 1.4, out.z * 1.6 + rndm(1.3)), h.col); burst(p, 5, GOLD, 1.6, 1);
   if (bouquet.touched % 3 === 0) { const b = bouquet.bees.find(x => x.t < 0); if (b) { b.t = 0; b.from.copy(p); } } }
 
+/* up close with the tree: spin it, ring the ornaments, send light through the branches */
+const reach = () => view.tall ? [5.2, 8.6] : [4.2, 10.4];
+async function openTree() { if (phase !== 'explore') return; phase = 'tree'; play.ready = false; play.vel = 0; play.touched = 0; turning = null; setHover(null); post.hot = photos.hot = play.hot = null; controls.enabled = false; cam.p.copy(camera.position); cam.l.copy(controls.target); $('spots').hidden = true; $('reread').hidden = true; canvas.className = 'on grab'; $('say').classList.add('gone'); sayTimer = 0;
+  if (Sound.ctx) [67, 72, 76, 79].forEach((n, i) => Sound.bell(n, Sound.ctx.currentTime + i * .11, .08, 1.8)); wave(V(0, 1, 0), GOLD, true);
+  play.y = play.to = view.tall ? 6.6 : 5.6; await glide(-.1, view.tall ? 17 : 13.4, max(6.4, play.y + 1.6), V(0, play.y, -1), 2.4); if (phase !== 'tree') return;
+  play.ready = true; $('stepback').hidden = $('seephotos').hidden = false; say(touch ? 'Drag to spin the tree. Tap the ornaments and photos.' : 'Drag to spin the tree. Click the ornaments and photos.', 7); }
+$('seephotos').onclick = () => openPhoto(frontCard());
+function wave(p, col, all) { if (play.waves.length > 4) play.waves.shift(); play.waves.push({ p, col, all, t: 0 }); }
+const inTree = p => tree.worldToLocal(p.clone());
+function ringBauble(b) { b.hit = T; baubles.live = 3; play.rest = 0; const p = tree.localToWorld(b.p.clone()), c = [b.col.r * 2.4 + .08, b.col.g * 2.4 + .05, b.col.b * 2.4 + .05]; wave(b.p, c); burst(p, 14, c, 1.8, 1.1); touchTree(clamp((b.p.y - 1) / 10)); }
+function rustle(p) { play.rest = 0; const l = inTree(p); wave(l, GOLD); for (let i = 0; i < (calm ? 6 : 26); i++) sparks.emit(V(p.x + rndm(.9), p.y + rndm(.5), p.z + rndm(.9)), V(rndm(.5), -.2 - Math.random() * .5, .3 + Math.random() * .5), 1.3 + Math.random(), .1 + Math.random() * .16, WHITE, { g: 1.6, drag: .8 }); baubles.live = 3; baubles.list.forEach(b => { const d = b.p.distanceTo(l); if (d < 2.2) b.hit = T + d * .1; }); Sound.hiss(.35, 3200, .05); touchTree(clamp((l.y - 1) / 10), .06); }
+function touchTree(h, v = .16) { const n = NOTES[Math.round(h * (NOTES.length - 1))] + 5; if (Sound.ctx) { const t = Sound.ctx.currentTime; Sound.bell(n, t, v, 2.2); Sound.bell(n + 12, t + .06, v * .3, 1.6); }
+  if (++play.touched % 8 === 0) { wave(V(0, 1, 0), GOLD, true); if (Sound.ctx) NOTES.slice(2, 11).forEach((n, i) => Sound.bell(n + 5, Sound.ctx.currentTime + .25 + i * .1, .08, 1.8)); for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, y = 1 + Math.random() * 11, q = 4.9 * (1 - (y - .8) / 12.6) + .2; sparks.emit(V(TREE.x + sin(a) * q, y, TREE.z + cos(a) * q), V(sin(a) * .6, .5, cos(a) * .6), 1.6 + Math.random(), .2, GOLD); } } }
+function baubleNear(x, y, px) { let best = null, bd = px; const e = inTree(camera.position); for (const b of baubles.list) { if (b.off || b.p.x * (e.x - b.p.x) + b.p.z * (e.z - b.p.z) < 0) continue; tmp.copy(b.p); tree.localToWorld(tmp).project(camera); const d = hypot((tmp.x + 1) / 2 * view.w - x, (1 - tmp.y) / 2 * view.h - y); if (d < bd) { bd = d; best = b; } } return best; }
+const treeHit = e => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.intersectObjects([...photos.cards.map(c => c.m), ...blockers], false)[0]; };
+function tapTree(e) { if (!play.ready) return; const h = treeHit(e), c = h?.object.userData.photo; if (c) return openPhoto(c); const b = baubleNear(e.clientX, e.clientY, e.pointerType === 'mouse' ? 22 : 32); if (b) ringBauble(b); else if (h) rustle(h.point); }
+
 /* take a photo down and look at it */
 const place = c => { const [w, h, src] = PHOTOS[c.i], s = $('shot'); s.width = w; s.height = h; s.src = src; s.alt = `Photo ${c.i + 1} of ${PHOTOS.length}`; photos.open = c.i; photos.aim = atan2(camera.position.x - TREE.x, camera.position.z - TREE.z) - c.a; };
 const ting = n => { if (Sound.ctx) { const t = Sound.ctx.currentTime; Sound.bell(n, t, .11, 1.8); Sound.bell(n + 7, t + .08, .06, 1.6); } };
-function openPhoto(c) { if (phase !== 'explore') return; phase = 'album'; turning = null; setHover(null); post.hot = false; photos.hot = null; cam.p.copy(camera.position); cam.l.copy(controls.target); controls.enabled = false;
+function openPhoto(c) { if (phase !== 'explore' && !(phase === 'tree' && play.ready)) return; photos.back = phase; phase = 'album'; $('under').classList.add('gone'); turning = null; setHover(null); post.hot = false; photos.hot = null; if (photos.back === 'explore') { cam.p.copy(camera.position); cam.l.copy(controls.target); } controls.enabled = false;
   const v = c.m.localToWorld(V(0, -1.1, 0)).project(camera); place(c); $('say').classList.add('gone'); sayTimer = 0; $('spots').hidden = true; $('reread').hidden = true; $('album').classList.remove('gone'); $('album').hidden = false; $('hang').focus({ preventScroll: true }); Sound.hiss(.35, 2200, .07); ting(76);
   $('print').animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translate(${v.x * view.w / 2}px,${-v.y * view.h / 2}px) scale(.12) rotate(-14deg)`, opacity: .2 }, { opacity: 1, offset: .3 }, { transform: 'none' }], { duration: calm ? 300 : 750, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
 function turnPhoto(d) { if (phase !== 'album') return; const n = PHOTOS.length; place(photos.cards[(photos.open + d + n) % n]); ting(NOTES[photos.open % 8 + 3]); $('print').animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateX(${d * 90}px) rotate(${d * 5}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
 $('prev').onclick = () => turnPhoto(-1); $('next').onclick = () => turnPhoto(1);
-$('hang').onclick = () => { if (phase !== 'album') return; phase = 'leaving'; Sound.hiss(.35, 1500, .06); $('album').classList.add('gone'); setTimeout(() => { $('album').hidden = true; photos.aim = null; explore(); }, 400); };
+$('hang').onclick = () => { if (phase !== 'album') return; phase = 'leaving'; Sound.hiss(.35, 1500, .06); $('album').classList.add('gone'); setTimeout(() => { $('album').hidden = true; photos.aim = null; $('under').classList.remove('gone'); if (photos.back === 'tree') { phase = 'tree'; $('seephotos').focus({ preventScroll: true }); } else explore(); }, 400); };
 { let from = null; $('album').addEventListener('pointerdown', e => from = e.target.closest('button') ? null : { x: e.clientX, y: e.clientY, t: e.target });
   addEventListener('pointerup', e => { if (!from || phase !== 'album') { from = null; return; } const dx = e.clientX - from.x, dy = e.clientY - from.y; if (abs(dx) > 45 && abs(dx) > abs(dy)) turnPhoto(dx < 0 ? 1 : -1); else if (from.t === $('album') && hypot(dx, dy) < 8) $('hang').click(); from = null; }); }
 
@@ -1065,10 +1084,11 @@ document.addEventListener('keydown', e => { if (phase === 'album') { if (e.key =
   if (phase === 'mail') { if (e.key === 'Escape') $('putback').click(); if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('putback') ? $('mute') : $('putback')).focus(); } return; }
   if (e.key === 'Escape' && phase === 'letter' && $('paper').classList.contains('open')) { Letter.finish(); $('keep').click(); }
   if (phase === 'bouquet' && !$('stepback').hidden) { if (e.key === 'Escape') $('stepback').click(); if (/^Arrow(Left|Right)$/.test(e.key)) { const n = bouquet.heads.length, i = bouquet.last ? bouquet.last.k : -1; touchFlower(bouquet.heads[(i + (e.key === 'ArrowLeft' ? -1 : 1) + n) % n]); } }
+  if (phase === 'tree' && play.ready) { if (e.key === 'Escape') $('stepback').click(); if (e.key === 'ArrowLeft') play.vel = -1.6; if (e.key === 'ArrowRight') play.vel = 1.6; if (/^Arrow(Up|Down)$/.test(e.key)) { play.to = clamp(play.to + (e.key === 'ArrowUp' ? 1 : -1), ...reach()); e.preventDefault(); } if (/^Arrow/.test(e.key)) play.rest = 0; }
   if (phase === 'explore' && /^Arrow(Left|Right)$/.test(e.key)) { turning = atan2(camera.position.x, camera.position.z) + (e.key === 'ArrowLeft' ? -.45 : .45); idle = 0; }
   if (phase === 'letter' && e.key === 'Tab') { const f = [...$('letter').querySelectorAll('button')].filter(b => !b.closest('.gone') && getComputedStyle(b).opacity > .5).concat($('mute')), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1) + (i < 0 && e.shiftKey ? 1 : 0)) % f.length]?.focus(); } });
 
-function reset() { tweens = []; found.length = 0; for (const k in level) level[k] = 0; sect.fill(0); finaleOn = 0; starFly = 0; preview = 1; blizzard = 0; gift.t = snowman.t = -1; bouquet.seen = false; bouquet.touched = bouquet.spin = bouquet.vel = 0; bouquet.last = null; bouquet.bees.forEach(b => b.t = -1); bouquet.heads.forEach(h => { h.hit = -9; h.near = 0; }); petals.clear(); skater.phase = skater.trail = 0; train.a = 1.2; train.v = 0; letterSeen = false; Sound.layers = 1; sky.material.uniforms.uA.value = 0; sleigh.visible = false; sparks.clear(); smoke.clear(); restStar();
+function reset() { tweens = []; found.length = 0; for (const k in level) level[k] = 0; sect.fill(0); finaleOn = 0; starFly = 0; preview = 1; blizzard = 0; gift.t = snowman.t = -1; bouquet.seen = false; bouquet.touched = bouquet.spin = bouquet.vel = 0; bouquet.last = null; bouquet.bees.forEach(b => b.t = -1); bouquet.heads.forEach(h => { h.hit = -9; h.near = 0; }); petals.clear(); play.waves = []; play.vel = 0; skater.phase = skater.trail = 0; train.a = 1.2; train.v = 0; letterSeen = false; Sound.layers = 1; sky.material.uniforms.uA.value = 0; sleigh.visible = false; sparks.clear(); smoke.clear(); restStar();
   items.forEach(it => it.btn.setAttribute('aria-label', `Light ${it.name}`)); Letter.reset(); $('paper').style.animation = ''; $('reread').hidden = true; $('say').classList.add('gone'); swap(false); phase = 'intro'; canvas.className = 'on'; introCam(); $('intro').classList.remove('off'); $('enter').disabled = false; }
 const restStar = () => { star.position.copy(STAR_REST); star.rotation.set(-.9, .3, .35); };
 
@@ -1080,15 +1100,17 @@ function setHover(it) { hover = it; canvas.classList.toggle('hot', !!it); }
 let down = null, last = null, flips = [], dirX = 0;
 addEventListener('pointermove', e => { pointer.tx = e.clientX / innerWidth * 2 - 1; pointer.ty = e.clientY / innerHeight * 2 - 1;
   if (last && down && phase === 'bouquet') bouquet.vel = clamp((e.clientX - last.x) * .32, -7, 7);
+  if (last && down && phase === 'tree' && play.ready) { play.vel = clamp((e.clientX - last.x) * .22, -6, 6); play.to = clamp(play.to + (e.clientY - last.y) * .016, ...reach()); play.rest = 0; }
   pointer.live = e.pointerType === 'mouse' || !!down;
   if (last) { const dt = max(e.timeStamp - last.t, 1), vx = (e.clientX - last.x) / dt; pointer.gust = clamp(pointer.gust + (e.clientX - last.x) * .012, -6, 6);
-    if (abs(vx) > (touch ? .8 : 1.5) && Math.sign(vx) !== dirX) { dirX = Math.sign(vx); flips.push(e.timeStamp); flips = flips.filter(t => e.timeStamp - t < 1100); if (flips.length >= 6 && phase !== 'bouquet' && phase !== 'album') storm(); } }
+    if (abs(vx) > (touch ? .8 : 1.5) && Math.sign(vx) !== dirX) { dirX = Math.sign(vx); flips.push(e.timeStamp); flips = flips.filter(t => e.timeStamp - t < 1100); if (flips.length >= 6 && phase !== 'bouquet' && phase !== 'album' && phase !== 'tree') storm(); } }
   last = { x: e.clientX, y: e.clientY, t: e.timeStamp };
   if (down && hypot(e.clientX - down.x, e.clientY - down.y) > 7) { down.moved = true; turning = null; }
-  if (e.pointerType === 'mouse' && !down) { if (phase === 'explore' && e.target === canvas) { const u = at(e); setHover(u.it || null); post.hot = !!u.post; photos.hot = u.photo || null; if (u.star || u.post || u.photo) canvas.classList.add('hot'); } else if (phase === 'intro') canvas.classList.toggle('hot', overGlobe(e)); else if (phase === 'bouquet') canvas.classList.toggle('hot', !!flowerAt(e)); } });
+  if (e.pointerType === 'mouse' && !down) { if (phase === 'explore' && e.target === canvas) { const u = at(e); setHover(u.it || null); post.hot = !!u.post; photos.hot = u.photo || null; play.hot = !!(u.tree || u.photo); if (u.star || u.post || u.photo || u.tree) canvas.classList.add('hot'); } else if (phase === 'intro') canvas.classList.toggle('hot', overGlobe(e)); else if (phase === 'bouquet') canvas.classList.toggle('hot', !!flowerAt(e)); else if (phase === 'tree' && play.ready) { const h = e.target === canvas ? treeHit(e) : null; photos.hot = h?.object.userData.photo || null; play.near = !photos.hot && e.target === canvas ? baubleNear(e.clientX, e.clientY, 22) : null; canvas.classList.toggle('hot', !!(photos.hot || play.near)); } } });
+canvas.addEventListener('wheel', e => { if (phase === 'tree' && play.ready) { play.to = clamp(play.to - e.deltaY * .006, ...reach()); play.rest = 0; } }, { passive: true });
 const globeBall = new THREE.Sphere(V(0, 7, 0), 20), overGlobe = e => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectsSphere(globeBall); };
 canvas.addEventListener('pointerdown', e => { down = down ? { ...down, moved: true } : { x: e.clientX, y: e.clientY }; idle = 0; canvas.classList.add('grabbing'); });
-addEventListener('pointerup', e => { canvas.classList.remove('grabbing'); if (down && !down.moved && e.target === canvas) { if (e.pointerType !== 'mouse') pointer.live = false; if (phase === 'bouquet') { const h = flowerAt(e); if (h) touchFlower(h); } else if (phase === 'intro' && !$('enter').disabled && overGlobe(e)) enter(); else if (phase === 'explore') { const u = at(e); if (u.it) light(u.it); else if (u.post) openMail(); else if (u.photo) openPhoto(u.photo); else if (u.star && found.length < 5) { say('The star is waiting for five lights.', 3.5); burst(star.position, 14); } } } down = null; });
+addEventListener('pointerup', e => { canvas.classList.remove('grabbing'); if (down && !down.moved && e.target === canvas) { if (e.pointerType !== 'mouse') pointer.live = false; if (phase === 'bouquet') { const h = flowerAt(e); if (h) touchFlower(h); } else if (phase === 'tree') tapTree(e); else if (phase === 'intro' && !$('enter').disabled && overGlobe(e)) enter(); else if (phase === 'explore') { const u = at(e); if (u.it) light(u.it); else if (u.post) openMail(); else if (u.photo) openPhoto(u.photo); else if (u.tree) openTree(); else if (u.star && found.length < 5) { say('The star is waiting for five lights.', 3.5); burst(star.position, 14); } } } down = null; });
 addEventListener('pointercancel', () => { down = null; canvas.classList.remove('grabbing'); });
 $('enter').onclick = enter;
 function storm() { flips = []; if (blizzard > 0 || phase === 'letter' || phase === 'mail' || phase === 'album') return; blizzard = 5.5; Sound.hiss(3, 900, .06); }
@@ -1098,7 +1120,7 @@ let motionAsked = false;
 function askMotion() { if (motionAsked || !touch || !window.DeviceMotionEvent) return; motionAsked = true; const on = () => addEventListener('devicemotion', onMotion); if (DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().then(r => r === 'granted' && on()).catch(() => {}); else on(); }
 
 /* ---------- every frame ---------- */
-const tmp = V(0, 0, 0), tc = new THREE.Color(), tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), up = V(0, 1, 0);
+const tmp = V(0, 0, 0), tc = new THREE.Color(), wc = new THREE.Color(), tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), up = V(0, 1, 0);
 const has = id => found.includes(id), ease = (a, b, dt, s = 2.2) => a + (b - a) * (1 - Math.exp(-dt * s));
 function update(dt) {
   T += dt; idle += dt;
@@ -1115,11 +1137,13 @@ function update(dt) {
   lampMats.forEach((m, i) => { const v = max(sect[i], pv); m.emissiveIntensity = 2.6 * v; lampHalos[i].material.opacity = .42 * v; });
   snowman.halo.material.opacity = .26 * lit('snowman'); trainHalo.material.opacity = .5 * lit('train'); gift.halo.material.opacity = .3 * level.gift;
   P.cottage.intensity = 21 * lit('cottage') * flick; P.pond.intensity = 20 * lit('pond'); P.gift.intensity = 23 * max(level.gift, pv * .15); P.snowman.intensity = 5 * lit('snowman') * flick;
-  const tl = max(sect.reduce((a, b) => a + b) / 5 * .62 + all * .5, pv * .7); P.tree.intensity = 80 * tl; treeHalo.material.opacity = .03 + .15 * tl + .05 * all; P.globe.intensity = room.visible ? 330 : 0;
+  play.lit = ease(play.lit || 0, phase === 'tree' || (phase === 'album' && photos.back === 'tree') ? 1 : 0, dt, 1.6);
+  const tl = max(play.lit * .6, sect.reduce((a, b) => a + b) / 5 * .62 + all * .5, pv * .7); P.tree.intensity = 80 * tl; treeHalo.material.opacity = .03 + .15 * tl + .05 * all + (play.hot && phase === 'explore' ? .07 : 0); P.globe.intensity = room.visible ? 330 : 0;
   hemi.intensity = room.visible ? .5 : .5 + .2 * all; front.intensity = room.visible ? .4 : .3; moonLight.intensity = room.visible ? .7 : 1.35; tablePool.material.opacity = .5 + .03 * sin(T * .8);
 
-  /* tree lights */
-  bulbSets.forEach((m, s) => { const v = max(sect[s], pv); sections[s].forEach((b, i) => { const tw = .72 + .28 * sin(T * (1.2 + .9 * all) + b.ph); tc.copy(b.col).multiplyScalar(.09 + v * tw * (3 + all * 1.8)); m.setColorAt(i, tc); }); m.instanceColor.needsUpdate = true; });
+  /* tree lights, with waves of colour from whatever was touched */
+  play.waves = play.waves.filter(w => (w.t += dt) < 2.4);
+  bulbSets.forEach((m, s) => { const v = max(sect[s], pv, play.lit * .62); sections[s].forEach((b, i) => { const tw = .72 + .28 * sin(T * (1.2 + .9 * all) + b.ph); tc.copy(b.col).multiplyScalar(.09 + v * tw * (3 + all * 1.8)); for (const w of play.waves) { const d = (b.p.distanceTo(w.p) - w.t * 6.5) / (w.all ? 1.7 : 1), q = Math.exp(-d * d) * (1 - w.t / 2.4) * (w.all ? 3 : 1.9); if (q > .02) { if (w.all) { wc.setHSL(b.ph / TAU, .9, .55); tc.r += wc.r * q; tc.g += wc.g * q; tc.b += wc.b * q; } else { tc.r += w.col[0] * q; tc.g += w.col[1] * q; tc.b += w.col[2] * q; } } } m.setColorAt(i, tc); }); m.instanceColor.needsUpdate = true; });
   starMat.emissiveIntensity = .14 + .9 * starFly + 1.4 * all; starHalo.material.opacity = .14 + .1 * sin(T * 2) * (1 - starFly) + .3 * starFly + .3 * all; starHalo.scale.setScalar(5 + 5 * all + .4 * sin(T * 1.7) * all); if (starFly === 1) star.rotation.y = .5 * sin(T * .5) * (all === 1 ? smooth(0, 1, 1) : 0);
 
   /* pond */
@@ -1172,11 +1196,17 @@ function update(dt) {
     post.halo.material.opacity = (on ? .3 + .08 * sin(T * 2) : .12) + .3 * h; post.mat.color.setScalar(.72 + .3 * h);
     if (!$('spots').hidden) { post.env.getWorldPosition(tmp).project(camera); post.btn.style.transform = `translate(${(tmp.x + 1) / 2 * view.w}px,${(1 - tmp.y) / 2 * view.h}px)`; } }
 
-  /* the photos drift around the tree, and wait for you when you point at one */
-  { if (phase !== 'explore') photos.hot = null; if (photos.aim !== null) { let d = photos.aim - photos.spin; d = atan2(sin(d), cos(d)); photos.spin += d * (1 - Math.exp(-dt * 2.5)); photos.v = 0; } else { photos.v = ease(photos.v || 0, photos.hot || calm || (document.activeElement === photos.btn) ? 0 : .055, dt, 4); photos.spin += photos.v * dt; }
-    photos.g.rotation.y = photos.spin; const glow = room.visible ? .72 : .66 + .16 * tl + .1 * all; photos.bulbs.material.color.setRGB(1, .62, .26).multiplyScalar(.5 + 2.2 * tl);
-    for (const c of photos.cards) { c.h = ease(c.h, photos.hot === c ? 1 : 0, dt, 9); const r = c.r + .7 * c.h, s = 1 + .28 * c.h; c.hang.position.set(sin(c.a) * r, c.p.y + .15 * c.h, cos(c.a) * r); c.hang.scale.setScalar(s); c.hang.rotation.z = calm ? 0 : sin(T * 1.1 + c.i * 1.9) * .035 * (1 - c.h) + snowU.uB.value * sin(T * 8 + c.i) * .16; c.m.material.color.setScalar(glow + .22 * c.h); }
-    if (!$('spots').hidden && document.activeElement === photos.btn) { frontCard().m.getWorldPosition(tmp).project(camera); photos.btn.style.transform = `translate(${(tmp.x + 1) / 2 * view.w}px,${(1 - tmp.y) / 2 * view.h + 40}px)`; } }
+  /* the tree turns slowly; photos and ornaments answer the pointer */
+  { const close = phase === 'tree'; if (phase !== 'explore' && !close) { photos.hot = null; play.hot = false; } if (!close) play.near = null; play.rest += dt;
+    if (photos.aim !== null) { let d = photos.aim - play.spin; d = atan2(sin(d), cos(d)); play.spin += d * (1 - Math.exp(-dt * 2.5)); play.vel = 0; }
+    else if (!(close && down)) { const idleSpin = calm || photos.hot || play.near || play.hot || document.activeElement === photos.btn ? 0 : close ? (play.rest > 4 ? .09 : 0) : .055; play.vel = ease(play.vel, idleSpin, dt, close ? 1.9 : 4); play.spin += play.vel * dt; } else { play.spin += play.vel * dt; play.vel *= Math.exp(-dt * 12); }
+    tree.rotation.y = play.spin; if (close && play.ready) { play.y = ease(play.y, play.to, dt, 6); cam.l.y = play.y; cam.p.y = max(6.4, play.y + 1.6); }
+    const glow = room.visible ? .74 : .74 + .12 * tl + .06 * all;
+    for (const c of photos.cards) { c.h = ease(c.h, photos.hot === c ? 1 : 0, dt, 9); const q = c.r + .55 * c.h; c.hang.position.set(sin(c.a) * q, c.y + .22 * c.h, cos(c.a) * q); c.hang.scale.setScalar(c.size * (1 + (close ? .3 : .75) * c.h)); c.hang.rotation.set(-.36 * (1 - .6 * c.h), c.a, calm ? 0 : sin(T * 1.1 + c.i * 1.9) * .03 * (1 - c.h) - clamp(play.vel * .06, -.25, .25) + snowU.uB.value * sin(T * 8 + c.i) * .14); c.m.material.color.setScalar(glow + .2 * c.h); }
+    baubles.live = max(baubles.live - dt, abs(play.vel) > .3 || play.near ? .6 : 0); if (baubles.live > 0 || !baubles.set) { baubles.set = true;
+      baubles.list.forEach((b, i) => { b.near = ease(b.near, play.near === b ? 1 : 0, dt, 10); const a = T - b.hit, on = a > 0 && a < 2.6 ? Math.exp(-a * 1.9) : 0, sw = on * sin(a * 11) * .75 - clamp(play.vel * .16, -.5, .5), n = hypot(b.p.x, b.p.z) || 1, s = b.off ? .0001 : b.s * (1 + .3 * b.near + .22 * on), l = b.s * 1.3;
+        tm.makeScale(s, s, s).setPosition(b.p.x + b.p.z / n * sin(sw) * l, b.p.y + (1 - cos(sw)) * l, b.p.z - b.p.x / n * sin(sw) * l); baubles.mesh.setMatrixAt(i, tm); baubles.mesh.setColorAt(i, tc.copy(b.col).multiplyScalar(1 + 1.1 * b.near + 3 * on)); }); baubles.mesh.instanceMatrix.needsUpdate = baubles.mesh.instanceColor.needsUpdate = true; }
+    if (!$('spots').hidden) { tmp.set(TREE.x, 6.5, TREE.z).project(camera); photos.btn.style.transform = `translate(${(tmp.x + 1) / 2 * view.w}px,${(1 - tmp.y) / 2 * view.h}px)`; } }
 
   /* weather */
   blizzard = max(0, blizzard - dt); const bz = smooth(0, 1.4, blizzard) * smooth(5.5, 4.9, blizzard) * (calm ? .4 : 1); snowU.uB.value = ease(snowU.uB.value, bz, dt, 3); const B = snowU.uB.value; pointer.gust *= Math.exp(-dt * 1.4);
@@ -1186,18 +1216,18 @@ function update(dt) {
   /* camera */
   pointer.x = ease(pointer.x, pointer.tx, dt, 2.5); pointer.y = ease(pointer.y, pointer.ty, dt, 2.5);
   if (phase === 'explore') { if (turning !== null) { const p = camera.position, a = atan2(p.x, p.z); let d = turning - a; d = atan2(sin(d), cos(d)); const r = hypot(p.x, p.z), q = a + d * (1 - Math.exp(-dt * 4)); p.x = sin(q) * r; p.z = cos(q) * r; if (abs(d) < .01) turning = null; } controls.update(); cam.p.copy(camera.position); cam.l.copy(controls.target); cam.sway = 0; }
-  else { cam.sway = ease(cam.sway, phase === 'intro' ? 5 : phase === 'letter' ? 1.2 : phase === 'bouquet' ? .5 : 0, dt, 1.5); applyCam(); }
+  else { cam.sway = ease(cam.sway, phase === 'intro' ? 5 : phase === 'letter' ? 1.2 : phase === 'bouquet' || phase === 'tree' ? .5 : 0, dt, 1.5); applyCam(); }
   if (B > .02 && !calm && phase !== 'letter') { camera.position.x += sin(T * 31) * .05 * B; camera.position.y += sin(T * 37) * .04 * B; }
   applyLens(); glass.visible = room.visible;
 }
 const rndm = a => (Math.random() - .5) * 2 * a;
 
 /* ---------- run, and lower the resolution if the device struggles ---------- */
-let prev = 0, frames = 0, acc = 0, tick = 0, lite = false;
+let slow = 0, prev = 0, frames = 0, acc = 0, tick = 0, lite = false;
 renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 function goLite() { lite = true; bloom.enabled = false; moonLight.castShadow = false; snow.geometry.setDrawRange(0, SN / 2 | 0); target.samples = composer.renderTarget2.samples = 0; target.dispose(); composer.renderTarget2.dispose(); Object.assign(glass.material, { transmission: 0, transparent: true, opacity: .1 }); glass.material.needsUpdate = true; }
 function loop(now) { requestAnimationFrame(loop); const raw = (now - prev) / 1000; prev = now; const dt = clamp(raw, 0, .2); update(dt); renderer.shadowMap.needsUpdate = tick++ % (small ? 3 : 2) === 0; composer.render();
-  if (raw < 3 && !document.hidden) { frames++; acc += raw; if (acc > 2.5) { const fps = frames / acc; if (fps < (small ? 28 : 50)) { if (ratio > .8) { ratio = max(.75, ratio * .8); measure(); } else if (fps < 24 && !lite) goLite(); } frames = acc = 0; } } }
+  if (raw < .25 && !document.hidden && phase !== 'enter') { frames++; acc += raw; if (acc > 2.5) { const fps = frames / acc; slow = fps < (small ? 28 : 45) ? slow + 1 : 0; if (slow > 1) { slow = 0; if (ratio > .8) { ratio = max(.75, ratio * .8); measure(); } else if (fps < 24 && !lite) goLite(); } frames = acc = 0; } } }
 addEventListener('resize', measure); restStar(); measure(); update(.016);
 /*TEST*/
 await photos.ready;
