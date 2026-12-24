@@ -14,7 +14,7 @@
    ==================================================================== */
 const CONFIG = {
   to: "Jannah",                    // shown as "Dear ...,"
-  from: "Raijixn",                 // your name, shown under "With love,"
+  from: "Santa",                   // the name shown after "With Love,"
   message: [
     "Every light in this little village is here because you found it.",
     "That is what you do for the people around you, too.",
@@ -93,6 +93,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tag[disabled]{opacity:.55;cursor:progress;transform:none}
 
 /* in the village */
+#hud{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(330px,64vw);text-align:center;transition:opacity .8s;pointer-events:none}
+#hud svg{display:block;width:100%;overflow:visible}
+#hud .wire{fill:none;stroke:#2c4a3f;stroke-width:2}
+#hud .cap{fill:#2c4a3f}
+#hud .bulb{fill:#26345f;stroke:#4d5f95;stroke-width:1;transition:fill .8s,filter .8s}
+#hud .on .bulb{fill:#ffc877;stroke:#ffe3b0;filter:drop-shadow(0 0 7px #ffae4a)}
+#count{margin:2px 0 0;font-size:17px;text-shadow:0 1px 10px #050920,0 0 3px #050920}
 #say{position:fixed;left:50%;bottom:max(26px,5vh);transform:translateX(-50%);width:min(560px,calc(100vw - 40px));margin:0;text-align:center;text-wrap:balance;font:400 clamp(20px,2.3vw,27px)/1.25 var(--display);text-shadow:0 1px 14px #050920,0 0 4px #050920;pointer-events:none;transition:opacity .6s}
 body:has(#stepback:not([hidden])) #say,body:has(#reread:not([hidden])) #say{bottom:calc(max(22px,4vh) + 64px)}
 .gone{opacity:0!important;pointer-events:none}
@@ -211,6 +218,7 @@ body:has(#stepback:not([hidden])) #say,body:has(#reread:not([hidden])) #say{bott
 .flat #seal,.flat #sealhint,.flat .after,.flat #intro,.flat #tools,.flat #stage{display:none}
 
 @media (max-aspect-ratio:1/1){
+  #hud{left:20px;transform:none;width:min(300px,calc(100vw - 110px))}
   #intro{left:24px;right:24px;max-width:none;bottom:max(34px,6vh);text-align:center}
   #intro h1{font-size:clamp(36px,10vw,60px);margin-bottom:22px}
   #to{left:12px;width:auto;right:12px;top:auto;bottom:9%;transform:none;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -241,6 +249,10 @@ body:has(#stepback:not([hidden])) #say,body:has(#reread:not([hidden])) #say{bott
 </main>
 
 <div id="spots" hidden></div>
+<div id="hud" class="gone">
+  <svg viewBox="0 0 330 62" aria-hidden="true"><path class="wire" d="M-40-6Q165 62 370-6"/><g id="bulbs"></g></svg>
+  <p id="count">0 of 5 lights found</p>
+</div>
 <p id="say" class="gone" role="status" aria-live="polite"></p>
 <button id="reread" hidden>Read the letter</button>
 <div id="under"><button id="seephotos" hidden>See the photos</button><button id="allfilms" class="blue" hidden>All videos</button><button id="morefilms" class="blue" hidden>More videos</button><button id="stepback" hidden>Back to the village</button></div>
@@ -326,7 +338,7 @@ const Letter = {
     };
     if (CONFIG.to) line(`Dear ${CONFIG.to},`, 'hi');
     CONFIG.message.forEach(m => line(m));
-    line(CONFIG.from ? `With love, ${CONFIG.from}` : 'With all my love', 'bye');
+    line(CONFIG.from ? `With Love, ${CONFIG.from}` : 'With all my love', 'bye');
   },
   write(done) {
     let i = 0;
@@ -840,7 +852,8 @@ function makeCouple(envMap) {
 { const s = [], n = 132; for (let i = 0; i < n; i++) { const a = i / n * TAU; s.push(mtx([sin(a) * TRACK_R, .07, cos(a) * TRACK_R], [0, a + rnd(-.02, .02), 0])); }
   village.add(inst(box(.22, .1, 1.35, .03), new THREE.MeshStandardMaterial({ color: '#6b4830', roughness: .9 }), s, null, false));
   for (const r of [TRACK_R - .42, TRACK_R + .42]) { const m = new THREE.Mesh(new THREE.TorusGeometry(r, .05, 6, 160), new THREE.MeshStandardMaterial({ color: '#7f8db0', roughness: .35, metalness: .6, envMap })); m.rotation.x = PI / 2; m.position.y = .15; m.receiveShadow = true; village.add(m); } }
-const train = { a: 1.2, v: 0, cars: [], mat: newPaint(), pane: newPane(), wheels: [], puff: 0, stack: new THREE.Object3D() };
+const TRAIN_START = .5;  // front and centre, with the two riders in the middle of the view
+const train = { a: TRAIN_START, v: 0, cars: [], mat: newPaint(), pane: newPane(), wheels: [], puff: 0, stack: new THREE.Object3D() };
 { const wheelGeo = new Kit().add(cyl(.24, .24, .1, 16), C.coal, [0, 0, 0], [PI / 2, 0, 0]).add(cyl(.17, .17, .12, 5), C.gold, [0, 0, 0], [PI / 2, 0, 0]).geo();
   const chassis = (g, xs) => { for (const x of xs) for (const z of [-.42, .42]) { const w = new THREE.Mesh(wheelGeo, train.mat); w.position.set(x, .43, z); g.add(w); train.wheels.push(w); } };
   const engine = new THREE.Group(), k = new Kit(), p = new Kit();
@@ -1214,6 +1227,11 @@ const cinema = { g: new THREE.Group(), W: 16, H: 9, Y: 7, az: .66, k: 0, ready: 
 
 /* ---------- state ---------- */
 const found = [];                                    // ids in the order they were lit
+/* the string of five bulbs at the top: it shows while the village is being explored, and a moment longer once all five are lit */
+$('bulbs').innerHTML = [0, 1, 2, 3, 4].map(i => { const t = .2 + i * .15, x = (1 - t) ** 2 * -40 + 2 * t * (1 - t) * 165 + t * t * 370, y = (1 - t) ** 2 * -6 + 2 * t * (1 - t) * 62 + t * t * -6; return `<g><rect class="cap" x="${x - 4}" y="${y - 1}" width="8" height="7" rx="1.500"/><path class="bulb" d="M${x - 5} ${y + 6}h10c3 6 1 13-5 17-6-4-8-11-5-17z"/></g>`; }).join('');
+const hud = { n: 0, hold: 0 };
+function showCount(dt) { const n = found.length; hud.hold = n < 5 ? 3.4 : phase === 'explore' || phase === 'finale' ? hud.hold - dt : hud.hold; if (hud.n !== n) { hud.n = n; $('count').textContent = `${n} of 5 lights found`; [...$('bulbs').children].forEach((g, i) => g.classList.toggle('on', i < n)); }
+  $('hud').classList.toggle('gone', !(phase === 'explore' && n < 5 || (phase === 'explore' || phase === 'finale') && n === 5 && hud.hold > 0)); }
 let phase = 'intro', T = 0, preview = 1, finaleOn = 0, blizzard = 0, idle = 0, hover = null, letterSeen = false;
 const level = { cottage: 0, snowman: 0, pond: 0, train: 0, gift: 0 }, sect = [0, 0, 0, 0, 0], glowAll = { v: 0 };
 const proxy = (parent, r, x, y, z) => { const m = new THREE.Mesh(ball(r, 8)); m.visible = false; m.position.set(x, y, z); parent.add(m); return m; };
@@ -1471,13 +1489,15 @@ document.addEventListener('keydown', e => { if (phase === 'album') { if (e.key =
   if (phase === 'explore' && /^Arrow(Left|Right)$/.test(e.key)) { turning = atan2(camera.position.x, camera.position.z) + (e.key === 'ArrowLeft' ? -.45 : .45); idle = 0; }
   if (phase === 'letter' && e.key === 'Tab') { const f = [...$('letter').querySelectorAll('button')].filter(b => !b.closest('.gone') && getComputedStyle(b).opacity > .5).concat($('mute')), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1) + (i < 0 && e.shiftKey ? 1 : 0)) % f.length]?.focus(); } });
 
-function reset() { tweens = []; found.length = 0; for (const k in level) level[k] = 0; sect.fill(0); finaleOn = 0; starFly = 0; preview = 1; blizzard = 0; gift.t = snowman.t = -1; bouquet.seen = false; bouquet.touched = bouquet.spin = bouquet.vel = 0; bouquet.last = null; bouquet.bees.forEach(b => b.t = -1); bouquet.heads.forEach(h => { h.hit = -9; h.near = 0; }); petals.clear(); play.waves = []; play.vel = 0; skater.phase = skater.trail = 0; train.a = 1.2; train.v = 0; letterSeen = false; Sound.layers = 1; sky.material.uniforms.uA.value = 0; sleigh.visible = false; sparks.clear(); smoke.clear(); restStar();
+function reset() { tweens = []; train.v = 0; found.length = 0; for (const k in level) level[k] = 0; sect.fill(0); finaleOn = 0; starFly = 0; preview = 1; blizzard = 0; gift.t = snowman.t = -1; bouquet.seen = false; bouquet.touched = bouquet.spin = bouquet.vel = 0; bouquet.last = null; bouquet.bees.forEach(b => b.t = -1); bouquet.heads.forEach(h => { h.hit = -9; h.near = 0; }); petals.clear(); play.waves = []; play.vel = 0; skater.phase = skater.trail = 0; train.a = TRAIN_START; train.v = 0; letterSeen = false; Sound.layers = 1; sky.material.uniforms.uA.value = 0; sleigh.visible = false; sparks.clear(); smoke.clear(); restStar();
   items.forEach(it => it.btn.setAttribute('aria-label', `Light ${it.name}`)); Letter.reset(); $('paper').style.animation = ''; $('reread').hidden = true; $('say').classList.add('gone'); swap(false); phase = 'intro'; canvas.className = 'on'; introCam(); $('intro').classList.remove('off'); $('enter').disabled = false; }
 const restStar = () => { star.position.copy(STAR_REST); star.rotation.set(-.9, .3, .35); };
 
 /* ---------- pointer, hover, shaking ---------- */
 const pointer = { live: false, x: 0, y: 0, tx: 0, ty: 0, gust: 0 }, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-const at = e => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.intersectObjects(targets, false)[0]?.object.userData || {}; };
+const at = e => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(targets, false).map(q => q.object.userData), t = h[0]?.it?.id === 'train' && h.find(u => u.post || (u.it && u.it !== h[0].it));
+  /* the train's click area is generous: if the letter or a gift is behind it, only a touch on the train itself counts as the train */
+  return t && !ray.intersectObjects(train.cars, true).some(q => q.object.visible && q.object.isMesh) ? t : h[0] || {}; };
 const flowerAt = e => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.intersectObjects(bouquet.heads.map(h => h.proxy), false)[0]?.object.userData.flower; };
 function setHover(it) { hover = it; canvas.classList.toggle('hot', !!it); }
 let down = null, last = null, flips = [], dirX = 0;
@@ -1506,7 +1526,7 @@ function askMotion() { if (motionAsked || !touch || !window.DeviceMotionEvent) r
 /* ---------- every frame ---------- */
 const tmp = V(0, 0, 0), tc = new THREE.Color(), wc = new THREE.Color(), tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), up = V(0, 1, 0);
 const has = id => found.includes(id), ease = (a, b, dt, s = 2.2) => a + (b - a) * (1 - Math.exp(-dt * s));
-function update(dt) {
+function update(dt) { showCount(dt);
   T += dt; idle += dt;
   for (const w of tweens.slice()) { w.t += dt; const k = min(1, w.t / w.dur); w.fn(k === 1 ? 1 : w.ease(k)); if (k === 1) { tweens = tweens.filter(x => x !== w); w.res(); } }
   if (sayTimer > 0 && (sayTimer -= dt) <= 0) $('say').classList.add('gone');
